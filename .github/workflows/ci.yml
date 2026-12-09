@@ -1,0 +1,103 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install Python package (dev extras)
+        run: pip install -e ".[dev]"
+      - name: Lint
+        run: ruff check src tests
+      - name: Test
+        run: pytest -q
+      # Bundle freshness: storage query timings vary on every run/machine, so a
+      # byte-for-byte diff against the committed bundle is intentionally NOT
+      # used here. Instead rebuild and verify keys, schema, and cross-references.
+      - name: Verify bundle structure and cross-references
+        run: |
+          runlens build-bundle --fixtures fixtures/ --out /tmp/bundle.json --bench-rows 5000 --repeats 2
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          bundle = json.loads(Path("/tmp/bundle.json").read_text(encoding="utf-8"))
+          assert bundle.get("schema") == "runlens.bundle/v1", bundle.get("schema")
+          for key in ("tasks", "train_tasks", "runs", "comparisons", "hygiene", "storage", "proof"):
+              assert key in bundle, f"missing bundle key: {key}"
+          assert len(bundle["tasks"]) == 20
+          assert len(bundle["train_tasks"]) == 8
+          assert len(bundle["runs"]) == 3
+          assert len(bundle["comparisons"]) == 3
+          task_ids = {t["task_id"] for t in bundle["tasks"]}
+          for run in bundle["runs"]:
+              assert len(run["records"]) == 20
+              assert {r["task_id"] for r in run["records"]} <= task_ids
+          assert bundle["comparisons"]["baseline__optimized"]["verdict"] == "pass"
+          assert bundle["comparisons"]["optimized__context"]["verdict"] == "fail"
+          fixture_text = "".join(
+              p.read_text(encoding="utf-8") for p in Path("fixtures").glob("*.jsonl")
+          )
+          import re
+          pattern = re.compile(r"/Users/|@proton\.me|sk-|ghp_|Bearer |HUB/|AvePoint|Gia Viet")
+          assert not pattern.search(fixture_text), "privacy pattern found in fixtures"
+          assert not pattern.search(Path("/tmp/bundle.json").read_text(encoding="utf-8")), "privacy pattern found in bundle"
+          print("bundle structure, cross-references, and privacy scan: ok")
+          PY
+
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install web dependencies
+        working-directory: web
+        run: |
+          if [ -f package-lock.json ]; then npm ci; else npm install; fi
+      - name: Typecheck
+        working-directory: web
+        run: npx tsc --noEmit
+      - name: Build
+        working-directory: web
+        run: npm run build
+
+  deploy:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [python, web]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install web dependencies
+        working-directory: web
+        run: |
+          if [ -f package-lock.json ]; then npm ci; else npm install; fi
+      - name: Build site
+        working-directory: web
+        run: npm run build
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web/dist
+      - id: deployment
+        uses: actions/deploy-pages@v4
