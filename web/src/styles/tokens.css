@@ -8,8 +8,9 @@
   --line-strong: #383834;
   --ink: #f2f2ef;
   --ink-2: #d0d0ca;
-  --muted: #9a9a94;
-  --faint: #6f6f6a;
+  --muted: #9b9b95;
+  --secondary: #b5b5af;
+  --faint: #767670;
   --good: #b4c8b0;
   --good-bg: #1a241a;
   --good-border: #334433;
@@ -25,7 +26,8 @@
   --violet: #b6a9d5;
   --violet-bg: #201c29;
   --violet-border: #3b344d;
-  --font-display: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
-  --font-body: "Avenir Next", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-display: var(--font-sans);
+  --font-body: var(--font-sans);
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 }

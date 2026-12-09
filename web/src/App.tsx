@@ -37,10 +37,11 @@ export default function App() {
   const hygieneCount = bundle?.hygiene?.counts.issues_total ?? 0;
   const pickA = (n: number) => { setA(n); if (n === bIdx) setB(aIdx); };
   const pickB = (n: number) => { setB(n); if (n === aIdx) setA(bIdx); };
+  const swap = () => { const a = aIdx; setA(bIdx); setB(a); };
   const inspect = (id: string) => { setFocusedTask(id); setView(1); };
   return (
     <>
-      {bundle ? <Masthead view={view} onView={setView} runs={bundle.runs} aIdx={aIdx} bIdx={bIdx} onA={pickA} onB={pickB} hygieneCount={hygieneCount} /> : null}
+      {bundle ? <Masthead view={view} onView={setView} hygieneCount={hygieneCount} /> : null}
       <main className="wrap">
         <div aria-live="polite">
           {error ? (
@@ -54,8 +55,8 @@ export default function App() {
             <div className="state-box" role="status"><p className="eyebrow">Loading bundle</p><p className="muted">Reading recorded runs, hygiene audit, and storage receipt from data/bundle.json...</p></div>
           ) : (
             <>
-              <div id="panel-0" role="tabpanel" aria-labelledby="tab-0" hidden={view !== 0}>{view === 0 && cmp ? <CompareView bundle={bundle} aIdx={aIdx} bIdx={bIdx} cmp={cmp} onInspect={inspect} escapeTick={escapeTick} /> : null}</div>
-              <div id="panel-1" role="tabpanel" aria-labelledby="tab-1" hidden={view !== 1}>{view === 1 && bundle.runs[aIdx] && bundle.runs[bIdx] ? <TimelineView runA={bundle.runs[aIdx]!} runB={bundle.runs[bIdx]!} tasks={bundle.tasks} focusedTaskId={focusedTask} onFocusedTask={setFocusedTask} /> : null}</div>
+              <div id="panel-0" role="tabpanel" aria-labelledby="tab-0" hidden={view !== 0}>{view === 0 && cmp ? <CompareView bundle={bundle} aIdx={aIdx} bIdx={bIdx} cmp={cmp} onInspect={inspect} escapeTick={escapeTick} onA={pickA} onB={pickB} onSwap={swap} /> : null}</div>
+              <div id="panel-1" role="tabpanel" aria-labelledby="tab-1" hidden={view !== 1}>{view === 1 && bundle.runs[aIdx] && bundle.runs[bIdx] ? <TimelineView runA={bundle.runs[aIdx]!} runB={bundle.runs[bIdx]!} runs={bundle.runs} aIdx={aIdx} bIdx={bIdx} onA={pickA} onB={pickB} onSwap={swap} tasks={bundle.tasks} focusedTaskId={focusedTask} onFocusedTask={setFocusedTask} /> : null}</div>
               <div id="panel-2" role="tabpanel" aria-labelledby="tab-2" hidden={view !== 2}>{view === 2 ? <ProfilerView bundle={bundle} escapeTick={escapeTick} /> : null}</div>
               <div id="panel-3" role="tabpanel" aria-labelledby="tab-3" hidden={view !== 3}>{view === 3 ? <HygieneView bundle={bundle} escapeTick={escapeTick} /> : null}</div>
               {view === 0 && !cmp ? <div className="state-box"><p className="muted">Bundle has no comparable runs.</p></div> : null}
@@ -63,8 +64,7 @@ export default function App() {
           )}
         </div>
         <footer className="site">
-          runlens - offline recorded traces (sanitized fixtures), measured backend evidence where labeled, modeled projections where labeled. Keyboard: 1-4 switch views, j/k step rows/spans, Esc closes drawings and selections.
-          {bundle ? <span className="mono"> · generated_by: {bundle.generated_by}</span> : null}
+          runlens - offline recorded traces, measured where labeled, modeled where labeled. Keys 1-4 views, j/k step, Esc closes drawers.
         </footer>
       </main>
     </>

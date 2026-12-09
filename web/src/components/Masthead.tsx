@@ -1,14 +1,23 @@
 import { runKey, shortRun, type Run } from "../types";
-const TABS = ["Compare Runs", "Trace Timeline", "Storage & Scaling", "Eval Hygiene"];
-export default function Masthead({ view, onView, runs, aIdx, bIdx, onA, onB, hygieneCount }: { view: number; onView: (n: number) => void; runs: Run[]; aIdx: number; bIdx: number; onA: (n: number) => void; onB: (n: number) => void; hygieneCount: number }) {
+import { ArrowRight, ArrowUpRight } from "./Icons";
+const TABS = ["Compare", "Timeline", "Storage", "Hygiene"];
+export function RunToolbar({ runs, aIdx, bIdx, onA, onB, onSwap }: { runs: Run[]; aIdx: number; bIdx: number; onA: (n: number) => void; onB: (n: number) => void; onSwap: () => void }) {
   const opts = runs.map((r, i) => <option key={r.run_id} value={i}>{shortRun(r)} ({runKey(r)})</option>);
+  return (
+    <div className="run-toolbar" aria-label="Run selection">
+      <label>Run A <select aria-label="Run A" value={aIdx} onChange={(e) => onA(Number(e.target.value))}>{opts}</select></label>
+      <button type="button" className="swap-btn" onClick={onSwap} aria-label="Swap runs">
+        <ArrowRight size={14} /><ArrowRight size={14} className="swap-flip" />
+      </button>
+      <label>Run B <select aria-label="Run B" value={bIdx} onChange={(e) => onB(Number(e.target.value))}>{opts}</select></label>
+    </div>
+  );
+}
+export default function Masthead({ view, onView, hygieneCount }: { view: number; onView: (n: number) => void; hygieneCount: number }) {
   return (
     <header className="masthead">
       <div className="wrap masthead-inner">
-        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <span className="wordmark">runlens<span className="dot">.</span></span>
-          <span className="badge">Agent Run &amp; Eval Workbench</span>
-        </div>
+        <span className="wordmark">runlens<span className="dot">.</span></span>
         <nav className="tabs" role="tablist" aria-label="Views">
           {TABS.map((label, i) => (
             <button key={label} type="button" role="tab" id={`tab-${i}`} aria-selected={view === i} aria-controls={`panel-${i}`} className="tab" onClick={() => onView(i)}>
@@ -16,12 +25,7 @@ export default function Masthead({ view, onView, runs, aIdx, bIdx, onA, onB, hyg
             </button>
           ))}
         </nav>
-        <div className="run-selectors">
-          <label>Run A <select aria-label="Run A" value={aIdx} onChange={(e) => onA(Number(e.target.value))}>{opts}</select></label>
-          <label>Run B <select aria-label="Run B" value={bIdx} onChange={(e) => onB(Number(e.target.value))}>{opts}</select></label>
-          <span className="badge good">Offline Bundle · Verified</span>
-          <a href="https://github.com/wheevu/runlens" target="_blank" rel="noreferrer">GitHub ↗</a>
-        </div>
+        <a className="github-link" href="https://github.com/wheevu/runlens" target="_blank" rel="noreferrer">GitHub <ArrowUpRight size={13} /></a>
       </div>
     </header>
   );

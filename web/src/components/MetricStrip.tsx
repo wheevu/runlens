@@ -1,41 +1,44 @@
-import { fmtMs, fmtPct, fmtX, shortRun, type CompareReceipt, type Run } from "../types";
-function deltaClass(goodWhenHigh: boolean, v: number | null, inverseGood = false) {
-  if (v === null) return "";
-  const good = inverseGood ? v < 0 : v > 0;
-  void goodWhenHigh;
-  return good ? "good" : v === 0 ? "" : "bad";
+import { fmtMs, fmtPct, type CompareReceipt, type Run } from "../types";
+import { Activity, CheckCircle, Clock, HardDrive } from "./Icons";
+function ratioLabel(a: number | null, b: number | null, kind: "speed" | "size") {
+  if (a === null || b === null || !a || !b) return { text: "n/a", cls: "" };
+  if (b < a) return { text: kind === "speed" ? `${(a / b).toFixed(2)}x faster` : `${(a / b).toFixed(2)}x smaller`, cls: "good" };
+  if (b > a) return { text: kind === "speed" ? `${(b / a).toFixed(2)}x slower` : `${(b / a).toFixed(2)}x larger`, cls: "bad" };
+  return { text: "same", cls: "" };
 }
 export default function MetricStrip({ runA, runB, cmp }: { runA: Run; runB: Run; cmp: CompareReceipt }) {
+  void runA; void runB;
   const a = cmp.summary_a, b = cmp.summary_b, d = cmp.deltas;
   const pp = d.pass_rate_delta === null ? null : d.pass_rate_delta * 100;
-  const diskGood = (d.disk_reduction_x ?? 0) >= 1;
+  const lat = ratioLabel(a.p95_ms, b.p95_ms, "speed");
+  const mk = ratioLabel(a.makespan_ms, b.makespan_ms, "speed");
+  const disk = ratioLabel(a.total_disk_mb || null, b.total_disk_mb || null, "size");
   return (
     <section aria-label="Key comparison metrics">
-      <div className="eyebrow" style={{ marginBottom: 8 }}>{shortRun(runA)} (A) → {shortRun(runB)} (B) · recomputed live in browser</div>
       <div className="metric-strip">
         <div className="metric">
-          <div className="eyebrow">Pass rate (B)</div>
+          <div className="metric-label"><CheckCircle size={14} /> Pass rate (B)</div>
           <div className="kpi-value">{fmtPct(b.pass_rate)}</div>
-          <span className={`delta ${deltaClass(true, pp)}`}>{pp === null ? "n/a" : `${pp >= 0 ? "+" : ""}${pp.toFixed(1)} pp vs A`}</span>
+          <span className={`delta ${pp === null || pp === 0 ? "" : pp > 0 ? "good" : "bad"}`}>{pp === null ? "n/a" : `${pp >= 0 ? "+" : ""}${pp.toFixed(1)} pp vs A`}</span>
           <div className="secondary">{b.passed}/{b.determinate_tasks} determinate tasks passed</div>
         </div>
         <div className="metric">
-          <div className="eyebrow">P95 task latency (B)</div>
+          <div className="metric-label"><Clock size={14} /> P95 task latency (B)</div>
           <div className="kpi-value">{fmtMs(b.p95_ms)}</div>
-          <span className={`delta ${d.p95_speedup_x !== null && d.p95_speedup_x >= 1 ? "good" : d.p95_speedup_x === null ? "" : "bad"}`}>{fmtX(d.p95_speedup_x)} {d.p95_speedup_x !== null && d.p95_speedup_x >= 1 ? "faster" : "slower"} vs A</span>
-          <div className="secondary">A p95 {fmtMs(a.p95_ms)} · B p50 {fmtMs(b.p50_ms)}</div>
+          <span className={`delta ${lat.cls}`}>{lat.text} vs A</span>
+          <div className="secondary">A p95 {fmtMs(a.p95_ms)} <span className="sep-dot" aria-hidden="true" /> B p50 {fmtMs(b.p50_ms)}</div>
         </div>
         <div className="metric">
-          <div className="eyebrow">Batch makespan (B)</div>
+          <div className="metric-label"><Activity size={14} /> Batch makespan (B)</div>
           <div className="kpi-value">{fmtMs(b.makespan_ms)}</div>
-          <span className={`delta ${d.makespan_speedup_x !== null && d.makespan_speedup_x >= 1 ? "good" : d.makespan_speedup_x === null ? "" : "bad"}`}>{fmtX(d.makespan_speedup_x)} vs A</span>
+          <span className={`delta ${mk.cls}`}>{mk.text} vs A</span>
           <div className="secondary">Wall-clock across concurrent worktrees</div>
         </div>
         <div className="metric">
-          <div className="eyebrow">Workspace disk (B)</div>
+          <div className="metric-label"><HardDrive size={14} /> Workspace disk (B)</div>
           <div className="kpi-value">{(b.total_disk_mb / 1024).toFixed(2)} GB</div>
-          <span className={`delta ${diskGood ? "good" : "bad"}`}>{fmtX(d.disk_reduction_x)} {diskGood ? "smaller (CoW)" : "larger"} vs A</span>
-          <div className="secondary">Cost {d.cost_delta_pct === null ? "-" : `${d.cost_delta_pct >= 0 ? "+" : ""}${d.cost_delta_pct.toFixed(1)}%`} · {b.qa_catches} QA-gate catch{b.qa_catches === 1 ? "" : "es"} in B</div>
+          <span className={`delta ${disk.cls}`}>{disk.text} vs A</span>
+          <div className="secondary">Cost {d.cost_delta_pct === null ? "-" : `${d.cost_delta_pct >= 0 ? "+" : ""}${d.cost_delta_pct.toFixed(1)}%`} <span className="sep-dot" aria-hidden="true" /> {b.qa_catches} QA-gate catch{b.qa_catches === 1 ? "" : "es"} in B</div>
         </div>
       </div>
     </section>
