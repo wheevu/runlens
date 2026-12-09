@@ -8,7 +8,7 @@ from pathlib import Path
 from .bundle import build_bundle
 from .compare import compare_runs
 from .hygiene import audit_hygiene
-from .schema import SchemaError, load_runs, load_tasks, load_raw_jsonl
+from .schema import SchemaError, load_raw_jsonl, load_runs, load_tasks
 from .storage import bench_storage
 
 
@@ -65,9 +65,9 @@ def _detect_kind(path):
 
 
 def _cmd_validate(args):
-    kind, count = args.kind, None
+    kind, _count = args.kind, None
     if kind is None:
-        kind, count = _detect_kind(args.file)
+        kind, _count = _detect_kind(args.file)
     records = load_tasks(args.file) if kind == "task" else load_runs(args.file)
     print(json.dumps({"file": str(args.file), "kind": kind,
                       "records": len(records), "valid": True}, sort_keys=True))

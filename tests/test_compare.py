@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import pytest
-
 from conftest import (
     BASELINE_FILE,
     CONTEXT_FILE,
@@ -12,6 +11,7 @@ from conftest import (
     call_percentile,
     call_summarize,
 )
+
 from runlens.schema import load_runs
 
 

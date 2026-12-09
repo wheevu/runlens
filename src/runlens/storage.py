@@ -1,5 +1,6 @@
 """JSONL-scan vs Parquet/DuckDB storage benchmark (honest degraded fallback)."""
 
+import contextlib
 import json
 import math
 import platform
@@ -45,7 +46,7 @@ def _timings(samples):
 
 
 def _run_duckdb(cli, sql):
-    proc = subprocess.run([cli, "-json", "-c", sql], shell=False,
+    proc = subprocess.run([cli, "-json", "-c", sql], shell=False, check=False,
                           capture_output=True, text=True, timeout=30)
     if proc.returncode != 0:
         raise RuntimeError(f"duckdb failed ({proc.returncode}): {proc.stderr.strip()[:200]}")
@@ -107,13 +108,11 @@ def _warm_bench(cli, esc_parquet, repeats):
                 read_array()
             samples["route_calibration_p95"].append((time.perf_counter() - t0) * 1000)
     finally:
-        try:
+        with contextlib.suppress(OSError, ValueError):
             proc.stdin.close()
-        except Exception:
-            pass
         try:
             proc.wait(timeout=10)
-        except Exception:
+        except subprocess.TimeoutExpired:
             proc.kill()
     return samples
 
@@ -172,10 +171,10 @@ def bench_storage(rows=5000, repeats=3, duckdb_cli=None, workdir=None):
                 _run_duckdb(cli, f"COPY (SELECT * FROM read_json_auto('{escj}')) TO '{esc}' (FORMAT PARQUET)")
                 disk_parquet = parquet.stat().st_size
                 try:
-                    ver = subprocess.run([cli, "-version"], shell=False, capture_output=True,
-                                         text=True, timeout=30)
+                    ver = subprocess.run([cli, "-version"], shell=False, check=False,
+                                         capture_output=True, text=True, timeout=30)
                     duck_ver = (ver.stdout or ver.stderr).strip().splitlines()[0] if (ver.stdout or ver.stderr).strip() else None
-                except Exception:
+                except (OSError, subprocess.SubprocessError):
                     duck_ver = None
                 counts_sql = f'SELECT "table", COUNT(*) AS n FROM read_parquet(\'{esc}\') GROUP BY "table" ORDER BY "table"'
                 p95_sql = (f"SELECT route, quantile_disc(latency_ms, 0.95) AS p95 "
@@ -189,7 +188,7 @@ def bench_storage(rows=5000, repeats=3, duckdb_cli=None, workdir=None):
                     t0 = time.perf_counter()
                     try:
                         rows_p95 = _run_duckdb(cli, p95_sql)
-                    except Exception:
+                    except RuntimeError:
                         rows_p95 = _run_duckdb(cli, p95_sql.replace("quantile_disc", "quantile_cont"))
                     db_p95 = {r["route"]: float(r["p95"]) for r in rows_p95}
                     cold["route_calibration_p95"].append((time.perf_counter() - t0) * 1000)
@@ -202,7 +201,7 @@ def bench_storage(rows=5000, repeats=3, duckdb_cli=None, workdir=None):
                          and all(_close(db_p95[k], py_p95[k]) for k in py_p95))
                 duck_ok = True
                 note = "measured jsonl-scan, parquet-duckdb-cold, parquet-duckdb-warm"
-            except Exception as exc:  # duckdb present but failed: degrade, never crash
+            except Exception as exc:  # noqa: BLE001 - duckdb present but failed: degrade, never crash
                 note = f"duckdb unavailable at runtime ({exc}); jsonl-scan only"
                 query_ms.pop("parquet-duckdb-cold", None)
                 query_ms.pop("parquet-duckdb-warm", None)

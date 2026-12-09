@@ -173,7 +173,7 @@ def validate_run_dict(d):
             raise SchemaError(f"{ctx}: span {sp.span_id!r} starts before run start_ms")
         if end is not None and sp.end_ms is not None and sp.end_ms > end:
             raise SchemaError(f"{ctx}: span {sp.span_id!r} ends after run end_ms")
-    known = {f for f in RunRecord.__dataclass_fields__}  # noqa: SLF001 - fixed schema
+    known = {f for f in RunRecord.__dataclass_fields__}
     kwargs = {k: v for k, v in d.items() if k in known and k not in ("spans", "config")}
     kwargs["gate_verdict"] = gate
     record = RunRecord(config=dict(config), spans=spans, **kwargs)

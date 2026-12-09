@@ -6,7 +6,6 @@ import inspect
 import shutil
 
 import pytest
-
 from conftest import call_bench_storage
 
 

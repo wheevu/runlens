@@ -6,7 +6,6 @@ import json
 import re
 
 import pytest
-
 from conftest import (
     BASELINE_FILE,
     CONTEXT_FILE,
@@ -21,6 +20,7 @@ from conftest import (
     read_jsonl_raw,
     write_jsonl,
 )
+
 from runlens import cli
 
 PRIVACY_PATTERN = re.compile(

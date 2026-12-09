@@ -5,7 +5,6 @@ from __future__ import annotations
 from collections import Counter
 
 import pytest
-
 from conftest import (
     BASELINE_FILE,
     CONTEXT_FILE,
@@ -18,6 +17,7 @@ from conftest import (
     read_jsonl_raw,
     write_jsonl,
 )
+
 from runlens.schema import (
     SchemaError,
     load_runs,

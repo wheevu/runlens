@@ -133,9 +133,9 @@ def compare_runs(a, b, max_latency_regression_pct=10.0, min_samples=5, tasks=Non
     verdict = "pass"
     if sa["pass_rate"] is not None and sb["pass_rate"] is not None and sb["pass_rate"] < sa["pass_rate"]:
         verdict = "fail"
-    if sa["p95_ms"] is not None and sb["p95_ms"] is not None:
-        if sb["p95_ms"] > sa["p95_ms"] * (1 + max_latency_regression_pct / 100):
-            verdict = "fail"
+    if (sa["p95_ms"] is not None and sb["p95_ms"] is not None
+            and sb["p95_ms"] > sa["p95_ms"] * (1 + max_latency_regression_pct / 100)):
+        verdict = "fail"
     return {
         "schema": "runlens.compare/v1",
         "summary_a": sa,

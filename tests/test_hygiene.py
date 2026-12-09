@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import pytest
-
 from conftest import (
     OPTIMIZED_FILE,
     TASKS_FILE,
@@ -16,6 +15,7 @@ from conftest import (
     make_run_dict,
     make_task_dict,
 )
+
 from runlens.hygiene import jaccard, normalize_text, prompt_hash
 from runlens.schema import load_runs, load_tasks, validate_run_dict, validate_task_dict
 
