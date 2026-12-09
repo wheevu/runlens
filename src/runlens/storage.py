@@ -126,8 +126,10 @@ def bench_storage(rows=5000, repeats=3, duckdb_cli=None, workdir=None):
     rows = max(0, int(rows))
     repeats = max(1, int(repeats))
     events = _gen_events(rows)
-    cli = duckdb_cli or shutil.which("duckdb")
-    cli = shutil.which(cli) or (cli if cli and Path(cli).exists() else None)
+    raw_cli = duckdb_cli or shutil.which("duckdb")
+    cli = shutil.which(raw_cli) if raw_cli else None
+    if cli is None and raw_cli and Path(raw_cli).exists():
+        cli = raw_cli
     cli_ok = cli is not None
 
     def generate(work):
