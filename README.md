@@ -2,8 +2,6 @@
 
 An offline workbench for comparing AI coding-agent runs, inspecting multi-agent execution traces, benchmarking telemetry storage, and catching dataset hygiene bugs.
 
-[Live Observatory](https://wheevu.github.io/runlens/) · [GitHub Actions CI](https://github.com/wheevu/runlens/actions/workflows/ci.yml)
-
 ![runlens compare view](docs/preview.png)
 
 ## Why I built this
