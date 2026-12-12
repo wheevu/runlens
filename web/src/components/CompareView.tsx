@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { fmtMs, runKey, shortRun, type Bundle, type CompareReceipt } from "../types";
+import { fmtMs, fmtPct, runKey, shortRun, type Bundle, type CompareReceipt } from "../types";
 import MetricStrip from "./MetricStrip";
 import ProofDrawer from "./ProofDrawer";
 import { RunToolbar } from "./Masthead";
@@ -65,8 +65,8 @@ export default function CompareView({ bundle, aIdx, bIdx, cmp, onInspect, escape
       <MetricStrip runA={runA} runB={runB} cmp={cmp} />
       <div className={`verdict ${cmp.verdict === "pass" ? "" : "fail"}`} role="status">
         <strong>{cmp.verdict.toUpperCase()}</strong><span className="sep-dot" aria-hidden="true" />{verdictRuns}: {cmp.verdict === "pass"
-          ? <>PASS - {imp > 0 ? `${imp} improved, ` : ""}{reg === 0 ? "0 regressions, " : ""}{cmp.summary_b.qa_catches} defect(s) caught by independent QA gate.</>
-          : <>FAIL - {reg} regression(s) and/or pass-rate or p95 gate breach detected. Inspect regressed rows first.</>}
+          ? <>PASS - {imp > 0 ? `${imp} improved, ` : ""}{reg === 0 ? "0 regressions, " : ""}{cmp.summary_b.qa_catches} defect(s) caught by independent QA gate. Success {fmtPct(cmp.summary_b.success_rate)}, coverage {fmtPct(cmp.summary_b.coverage)}.</>
+          : <>FAIL - {cmp.verdict_reasons.join(", ") || "gate breach"}. Inspect regressed rows first.</>}
       </div>
       <div className="filter-bar" aria-label="Task filters">
         <div className="segmented" role="group" aria-label="Status filter">
@@ -105,7 +105,7 @@ export default function CompareView({ bundle, aIdx, bIdx, cmp, onInspect, escape
           </tbody>
         </table>
       </div>
-      <ProofDrawer title="Proof: CLI command + compare receipt (live-recomputed)" proof={liveProof} escapeTick={escapeTick} />
+      <ProofDrawer title="Proof: CLI command + compare receipt" proof={liveProof} escapeTick={escapeTick} />
     </section>
   );
 }

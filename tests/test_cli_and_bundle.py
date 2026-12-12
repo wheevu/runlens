@@ -208,6 +208,9 @@ def test_build_bundle_contents_and_cross_refs(tmp_path):
     if isinstance(top_comparisons, dict):
         assert len(top_comparisons) == 3
         assert {c.get("verdict") for c in top_comparisons.values()} <= {"pass", "fail"}
+        for receipt in top_comparisons.values():
+            assert receipt["run_a_id"] and receipt["run_b_id"]
+            assert isinstance(receipt["verdict_reasons"], list)
     else:
         comparisons = [
             d for d in flatten_dicts(bundle) if "summary_a" in d and "summary_b" in d

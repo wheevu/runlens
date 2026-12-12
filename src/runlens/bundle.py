@@ -21,6 +21,18 @@ def _sha256(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
+def _compare(records_a, records_b, tasks):
+    """Compare two loaded runs and tag the receipt with the exact run IDs.
+
+    The web UI uses these IDs to select the authoritative precomputed
+    receipt instead of recomputing a different verdict in the browser.
+    """
+    receipt = compare_runs(records_a, records_b, tasks=tasks)
+    receipt["run_a_id"] = records_a[0].run_id if records_a else ""
+    receipt["run_b_id"] = records_b[0].run_id if records_b else ""
+    return receipt
+
+
 def build_bundle(fixtures_dir, out_path, bench_rows=25000, repeats=5):
     """Compile fixtures + comparisons + hygiene + storage into bundle dict.
 
@@ -59,12 +71,9 @@ def build_bundle(fixtures_dir, out_path, bench_rows=25000, repeats=5):
             "records": [asdict(r) for r in records],
         })
     comparisons = {
-        "baseline__optimized": compare_runs(
-            records_by_key["baseline"], records_by_key["optimized"], tasks=tasks),
-        "optimized__context": compare_runs(
-            records_by_key["optimized"], records_by_key["context"], tasks=tasks),
-        "baseline__context": compare_runs(
-            records_by_key["baseline"], records_by_key["context"], tasks=tasks),
+        "baseline__optimized": _compare(records_by_key["baseline"], records_by_key["optimized"], tasks),
+        "optimized__context": _compare(records_by_key["optimized"], records_by_key["context"], tasks),
+        "baseline__context": _compare(records_by_key["baseline"], records_by_key["context"], tasks),
     }
     hygiene = audit_hygiene(
         tasks, train_tasks,

@@ -34,6 +34,9 @@ runlens bench-storage --rows 5000 --repeats 2
 
 # Verify tests, lint, and static bundle
 ruff check src tests && pytest -q
+
+# Verify the web compare gate and production build
+cd web && npm ci && npm run typecheck && npm test && npm run build
 ```
 
 ### Compare gate semantics
@@ -56,6 +59,7 @@ cd web && npm install && npm run dev
 ## Notes and limitations
 
 - **Recorded fixtures:** The 20-task Baseline, Optimized, and 2k Context Budget runs are sanitized fixtures modeled on local multi-agent workflows, not live model executions. Three hygiene traps (`T-018` leakage, `T-019` near-duplicate, `T-020` missing license) are planted intentionally so the gate can be seen failing on raw data and passing after remediation.
+- **Bundle-first web compare:** The web UI uses the Python-produced comparison receipts embedded in `web/public/data/bundle.json` for the three recorded pairs. A bundle from an older runlens shows a rebuild message instead of a stale or silently recomputed verdict. Arbitrary run pairs are computed in the browser with the same coverage, regression, and evidence gate as the CLI.
 - **Modeled vs. measured:** Storage latency and Parquet compression are measured locally by `runlens bench-storage` (and degrade explicitly to JSONL-only if `duckdb` is not installed). Multi-agent scaling curves (1–16 agents) are modeled from measured per-agent baselines and labeled as modeled in the UI.
 - **Out of scope:** No live LLM execution, distributed cluster scheduling, or auth/multi-tenant backend.
 

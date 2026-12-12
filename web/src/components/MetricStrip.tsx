@@ -9,7 +9,7 @@ function ratioLabel(a: number | null, b: number | null, kind: "speed" | "size") 
 export default function MetricStrip({ runA, runB, cmp }: { runA: Run; runB: Run; cmp: CompareReceipt }) {
   void runA; void runB;
   const a = cmp.summary_a, b = cmp.summary_b, d = cmp.deltas;
-  const pp = d.pass_rate_delta === null ? null : d.pass_rate_delta * 100;
+  const sd = d.success_rate_delta === null ? null : d.success_rate_delta * 100;
   const lat = ratioLabel(a.p95_ms, b.p95_ms, "speed");
   const mk = ratioLabel(a.makespan_ms, b.makespan_ms, "speed");
   const disk = ratioLabel(a.total_disk_mb || null, b.total_disk_mb || null, "size");
@@ -17,10 +17,11 @@ export default function MetricStrip({ runA, runB, cmp }: { runA: Run; runB: Run;
     <section aria-label="Key comparison metrics">
       <div className="metric-strip">
         <div className="metric">
-          <div className="metric-label"><CheckCircle size={14} /> Pass rate (B)</div>
-          <div className="kpi-value">{fmtPct(b.pass_rate)}</div>
-          <span className={`delta ${pp === null || pp === 0 ? "" : pp > 0 ? "good" : "bad"}`}>{pp === null ? "n/a" : `${pp >= 0 ? "+" : ""}${pp.toFixed(1)} pp vs A`}</span>
-          <div className="secondary">{b.passed}/{b.determinate_tasks} determinate tasks passed</div>
+          <div className="metric-label"><CheckCircle size={14} /> Full-task success (B)</div>
+          <div className="kpi-value">{fmtPct(b.success_rate)}</div>
+          <span className={`delta ${sd === null || sd === 0 ? "" : sd > 0 ? "good" : "bad"}`}>{sd === null ? "n/a" : `${sd >= 0 ? "+" : ""}${sd.toFixed(1)} pp vs A`}</span>
+          <div className="secondary">{b.passed}/{b.tasks_total} tasks passed, coverage {fmtPct(b.coverage)}</div>
+          <div className="secondary">pass rate {fmtPct(b.pass_rate)} ({b.passed}/{b.determinate_tasks} determinate)</div>
         </div>
         <div className="metric">
           <div className="metric-label"><Clock size={14} /> P95 task latency (B)</div>
