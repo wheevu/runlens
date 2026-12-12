@@ -69,6 +69,40 @@ test("missing and duplicate task ids fail the gate", () => {
   assert.deepEqual(compareRuns(a, dup, tasksFor(5)).verdict_reasons, ["duplicate_tasks"]);
 });
 
+test("planned tasks absent from both runs reduce coverage and fail", () => {
+  const a = mkRun("run-a", Array(5).fill("pass"));
+  const b = mkRun("run-b", Array(5).fill("pass"));
+  const cmp = compareRuns(a, b, tasksFor(10));
+  assert.equal(cmp.summary_a.planned_tasks_total, 10);
+  assert.equal(cmp.summary_a.coverage, 0.5);
+  assert.equal(cmp.summary_b.coverage, 0.5);
+  assert.equal(cmp.summary_b.success_rate, 0.5);
+  assert.equal(cmp.summary_b.pass_rate, 1);
+  assert.equal(cmp.verdict, "fail");
+  assert.deepEqual(cmp.verdict_reasons, ["planned_absent_tasks"]);
+  // Distinct from "missing": observed sets agree, so that difference is empty.
+  assert.deepEqual(cmp.task_integrity.missing, []);
+  assert.deepEqual(cmp.task_integrity.planned_absent, ["T-006", "T-007", "T-008", "T-009", "T-010"]);
+  assert.equal(cmp.task_integrity.planned_total, 10);
+});
+
+test("full planned manifest passes and one-sided tasks are missing, not planned-absent", () => {
+  const a = mkRun("run-a", Array(5).fill("pass"));
+  const b = mkRun("run-b", Array(5).fill("pass"));
+  const ok = compareRuns(a, b, tasksFor(5));
+  assert.equal(ok.summary_a.coverage, 1);
+  assert.deepEqual(ok.task_integrity.planned_absent, []);
+  assert.equal(ok.verdict, "pass");
+  const oneSided = compareRuns(a, mkRun("run-c", Array(10).fill("pass")), tasksFor(10));
+  assert.equal(oneSided.summary_a.coverage, 0.5);
+  assert.equal(oneSided.summary_b.coverage, 1);
+  assert.deepEqual(oneSided.task_integrity.missing, ["T-006", "T-007", "T-008", "T-009", "T-010"]);
+  assert.deepEqual(oneSided.task_integrity.planned_absent, []);
+  assert.ok(oneSided.verdict_reasons.includes("missing_tasks"));
+  assert.ok(!oneSided.verdict_reasons.includes("planned_absent_tasks"));
+  assert.equal(oneSided.verdict, "fail");
+});
+
 test("a regression fails even when success and coverage hold", () => {
   const a = mkRun("run-a", [...Array(9).fill("pass"), "fail"]);
   const b = mkRun("run-b", ["fail", ...Array(9).fill("pass")]);

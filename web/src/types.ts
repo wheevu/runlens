@@ -5,13 +5,13 @@ export interface Run { run_id: string; run_label: string; config: Record<string,
 export interface Summary {
   tasks_total: number; unique_tasks: number; determinate_tasks: number;
   passed: number; failed: number; blocked: number; errored: number; timed_out: number;
-  pass_rate: number | null; success_rate: number | null; coverage: number | null;
+  pass_rate: number | null; success_rate: number | null; coverage: number | null; planned_tasks_total: number | null;
   p50_ms: number | null; p95_ms: number | null; makespan_ms: number | null;
   total_disk_mb: number; peak_rss_mb: number | null; total_tokens: number;
   total_cost_usd: number; total_retries: number; qa_catches: number;
 }
 export interface TaskDiff { task_id: string; domain: string; title: string; status_a: string | null; status_b: string | null; transition: string; duration_a_ms: number; duration_b_ms: number; latency_ratio: number | null; disk_a_mb: number; disk_b_mb: number; retries_a: number; retries_b: number; qa_caught_b: boolean }
-export interface TaskIntegrity { missing: string[]; duplicate_a: string[]; duplicate_b: string[]; unmatched: string[] }
+export interface TaskIntegrity { missing: string[]; duplicate_a: string[]; duplicate_b: string[]; unmatched: string[]; planned_absent: string[]; planned_absent_tasks: string[]; planned_total: number; planned: string[] }
 export interface CompareReceipt {
   schema: string; run_a_id?: string; run_b_id?: string;
   summary_a: Summary; summary_b: Summary;

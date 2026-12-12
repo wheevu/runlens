@@ -71,6 +71,7 @@ def summarize(records, min_samples=5):
         "pass_rate": (passed / determinate) if determinate and determinate >= min_samples else None,
         "success_rate": (passed / tasks_total) if tasks_total else None,
         "coverage": (determinate / tasks_total) if tasks_total else None,
+        "planned_tasks_total": None,
         "p50_ms": percentile(durations, 0.50),
         "p95_ms": percentile(durations, 0.95),
         "makespan_ms": makespan,
@@ -158,10 +159,36 @@ def compare_runs(a, b, max_latency_regression_pct=10.0, min_samples=5, tasks=Non
     diffs.sort(key=lambda d: (rank.get(d["transition"], 2), -swing(d), d["task_id"]))
     a_ids = {tid for tid in by_a if tid is not None}
     b_ids = {tid for tid in by_b if tid is not None}
-    missing_ids = sorted(a_ids ^ b_ids)
+    missing_ids = sorted(a_ids ^ b_ids, key=str)
     duplicate_a = _duplicate_ids(a_list)
     duplicate_b = _duplicate_ids(b_list)
-    unmatched_ids = sorted((a_ids | b_ids) - set(tmap)) if tasks is not None else []
+    unmatched_ids = sorted((a_ids | b_ids) - set(tmap), key=str) if tasks is not None else []
+    # Planned tasks absent from *both* runs are not "missing" (that is the
+    # observed-set difference above): they were never recorded, so they
+    # shrink planned coverage/success denominators explicitly below.
+    planned_ids = {tid for tid in tmap if tid is not None} if tasks is not None else set()
+    planned_absent = sorted(planned_ids - a_ids - b_ids, key=str)
+    if planned_ids:
+        planned_total = len(planned_ids)
+        for summary, records in ((sa, a_list), (sb, b_list)):
+            planned_determinate = len(
+                {
+                    _get(r, "task_id")
+                    for r in records
+                    if _get(r, "task_id") in planned_ids
+                    and _get(r, "status") in ("pass", "fail", "error", "timeout")
+                }
+            )
+            planned_passed = len(
+                {
+                    _get(r, "task_id")
+                    for r in records
+                    if _get(r, "task_id") in planned_ids and _get(r, "status") == "pass"
+                }
+            )
+            summary["planned_tasks_total"] = planned_total
+            summary["coverage"] = planned_determinate / planned_total
+            summary["success_rate"] = planned_passed / planned_total
     regressed = [d for d in diffs if d["transition"] == "regressed"]
 
     cost_a, cost_b = sa["total_cost_usd"], sb["total_cost_usd"]
@@ -184,6 +211,8 @@ def compare_runs(a, b, max_latency_regression_pct=10.0, min_samples=5, tasks=Non
         reasons.append("missing_tasks")
     if unmatched_ids:
         reasons.append("unmatched_tasks")
+    if planned_absent:
+        reasons.append("planned_absent_tasks")
     if sa["pass_rate"] is None or sb["pass_rate"] is None:
         reasons.append("insufficient_evidence")
     if regressed:
@@ -211,6 +240,10 @@ def compare_runs(a, b, max_latency_regression_pct=10.0, min_samples=5, tasks=Non
             "duplicate_a": duplicate_a,
             "duplicate_b": duplicate_b,
             "unmatched": unmatched_ids,
+            "planned_absent": planned_absent,
+            "planned_absent_tasks": planned_absent,
+            "planned_total": len(planned_ids),
+            "planned": sorted(planned_ids, key=str),
         },
         "verdict_reasons": reasons,
         "verdict": "fail" if reasons else "pass",

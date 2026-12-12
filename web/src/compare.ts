@@ -45,6 +45,7 @@ export function summarize(run: Run, minSamples = 5): Summary {
     pass_rate: determinate && determinate >= minSamples ? passed / determinate : null,
     success_rate: tasksTotal ? passed / tasksTotal : null,
     coverage: tasksTotal ? determinate / tasksTotal : null,
+    planned_tasks_total: null,
     p50_ms: percentile(recs.map((r) => r.duration_ms), 0.5),
     p95_ms: percentile(recs.map((r) => r.duration_ms), 0.95),
     makespan_ms: starts.length && ends.length ? Math.max(...ends) - Math.min(...starts) : null,
@@ -111,6 +112,19 @@ export function compareRuns(a: Run, b: Run, tasks: Task[], minSamples = 5, maxLa
   const missing = Array.from(new Set([...aIds, ...bIds])).filter((id) => !aIds.has(id) || !bIds.has(id)).sort();
   const duplicateA = duplicateIds(aList), duplicateB = duplicateIds(bList);
   const unmatched = ids.filter((id) => !taskMap.has(id));
+  // Planned tasks absent from *both* runs are not "missing" (the observed-set
+  // difference above): they shrink planned coverage/success explicitly.
+  const plannedIds = new Set(taskMap.keys());
+  const plannedAbsent = Array.from(plannedIds).filter((id) => !aIds.has(id) && !bIds.has(id)).sort();
+  if (plannedIds.size) {
+    const plannedTotal = plannedIds.size;
+    const adjust = (summary: Summary, records: RunRecord[]) => {
+      summary.planned_tasks_total = plannedTotal;
+      summary.coverage = new Set(records.filter((r) => plannedIds.has(r.task_id) && DETERMINATE.has(r.status)).map((r) => r.task_id)).size / plannedTotal;
+      summary.success_rate = new Set(records.filter((r) => plannedIds.has(r.task_id) && r.status === "pass").map((r) => r.task_id)).size / plannedTotal;
+    };
+    adjust(sa, aList); adjust(sb, bList);
+  }
   const regressed = diffs.filter((d) => d.transition === "regressed");
   const costA = sa.total_cost_usd, costB = sb.total_cost_usd;
   const deltas = {
@@ -126,6 +140,7 @@ export function compareRuns(a: Run, b: Run, tasks: Task[], minSamples = 5, maxLa
   if (duplicateA.length || duplicateB.length) reasons.push("duplicate_tasks");
   if (missing.length) reasons.push("missing_tasks");
   if (unmatched.length) reasons.push("unmatched_tasks");
+  if (plannedAbsent.length) reasons.push("planned_absent_tasks");
   if (sa.pass_rate === null || sb.pass_rate === null) reasons.push("insufficient_evidence");
   if (regressed.length) reasons.push("regressions");
   if (sa.coverage !== null && sb.coverage !== null && sb.coverage < sa.coverage) reasons.push("coverage_drop");
@@ -140,7 +155,7 @@ export function compareRuns(a: Run, b: Run, tasks: Task[], minSamples = 5, maxLa
     summary_b: sb,
     deltas,
     task_diffs: diffs,
-    task_integrity: { missing, duplicate_a: duplicateA, duplicate_b: duplicateB, unmatched },
+    task_integrity: { missing, duplicate_a: duplicateA, duplicate_b: duplicateB, unmatched, planned_absent: plannedAbsent, planned_absent_tasks: plannedAbsent, planned_total: plannedIds.size, planned: Array.from(plannedIds).sort() },
     verdict_reasons: reasons,
     verdict: reasons.length ? "fail" : "pass",
   };

@@ -249,6 +249,59 @@ def test_unmatched_task_ids_fail_the_gate():
     assert receipt["task_integrity"]["unmatched"] == ["T-005"]
 
 
+def test_planned_tasks_absent_from_both_runs_reduce_coverage_and_fail():
+    # Both runs record only the same 5 of 10 planned tasks, all passing:
+    # observed-only coverage would report 100% and pass.
+    a = _records(["pass"] * 5)
+    b = _records(["pass"] * 5)
+    tasks = [make_task_dict(task_id=f"T-{i:03d}") for i in range(1, 11)]
+    receipt = call_compare(a, b, tasks=tasks)
+    sa, sb = receipt["summary_a"], receipt["summary_b"]
+
+    assert sa["planned_tasks_total"] == 10
+    assert sb["planned_tasks_total"] == 10
+    assert sa["coverage"] == pytest.approx(0.5)
+    assert sb["coverage"] == pytest.approx(0.5)
+    assert sa["success_rate"] == pytest.approx(0.5)
+    assert sb["success_rate"] == pytest.approx(0.5)
+    assert sa["pass_rate"] == pytest.approx(1.0)
+    assert receipt["verdict"] == "fail"
+    assert receipt["verdict_reasons"] == ["planned_absent_tasks"]
+    # Distinct from "missing": the runs agree with each other, so the
+    # observed-set difference is empty; the planned ids are reported apart.
+    assert receipt["task_integrity"]["missing"] == []
+    assert receipt["task_integrity"]["planned_absent"] == [
+        f"T-{i:03d}" for i in range(6, 11)
+    ]
+    assert receipt["task_integrity"]["planned_total"] == 10
+
+
+def test_planned_absent_control_full_manifest_passes():
+    a = _records(["pass"] * 5)
+    b = _records(["pass"] * 5)
+    tasks = [make_task_dict(task_id=f"T-{i:03d}") for i in range(1, 6)]
+    receipt = call_compare(a, b, tasks=tasks)
+
+    assert receipt["summary_a"]["coverage"] == pytest.approx(1.0)
+    assert receipt["task_integrity"]["planned_absent"] == []
+    assert receipt["verdict"] == "pass"
+
+
+def test_task_present_in_one_run_is_missing_not_planned_absent():
+    a = _records(["pass"] * 5)
+    b = _records(["pass"] * 10)
+    tasks = [make_task_dict(task_id=f"T-{i:03d}") for i in range(1, 11)]
+    receipt = call_compare(a, b, tasks=tasks)
+
+    assert receipt["summary_a"]["coverage"] == pytest.approx(0.5)
+    assert receipt["summary_b"]["coverage"] == pytest.approx(1.0)
+    assert receipt["task_integrity"]["missing"] == [f"T-{i:03d}" for i in range(6, 11)]
+    assert receipt["task_integrity"]["planned_absent"] == []
+    assert receipt["verdict"] == "fail"
+    assert "missing_tasks" in receipt["verdict_reasons"]
+    assert "planned_absent_tasks" not in receipt["verdict_reasons"]
+
+
 def test_regression_fails_even_when_success_and_coverage_hold():
     a = _records(["pass"] * 9 + ["fail"])
     b = _records(["pass"] * 9 + ["fail"])
