@@ -25,6 +25,7 @@
     "pass_rate": 0.7,
     "passed": 14,
     "peak_rss_mb": 2350.0,
+    "planned_tasks_total": 20,
     "qa_catches": 0,
     "success_rate": 0.7,
     "tasks_total": 20,
@@ -47,6 +48,7 @@
     "pass_rate": 0.8,
     "passed": 16,
     "peak_rss_mb": 529.0,
+    "planned_tasks_total": 20,
     "qa_catches": 3,
     "success_rate": 0.8,
     "tasks_total": 20,
@@ -383,6 +385,31 @@
     "duplicate_a": [],
     "duplicate_b": [],
     "missing": [],
+    "planned": [
+     "T-001",
+     "T-002",
+     "T-003",
+     "T-004",
+     "T-005",
+     "T-006",
+     "T-007",
+     "T-008",
+     "T-009",
+     "T-010",
+     "T-011",
+     "T-012",
+     "T-013",
+     "T-014",
+     "T-015",
+     "T-016",
+     "T-017",
+     "T-018",
+     "T-019",
+     "T-020"
+    ],
+    "planned_absent": [],
+    "planned_absent_tasks": [],
+    "planned_total": 20,
     "unmatched": []
    },
    "verdict": "fail",
@@ -415,6 +442,7 @@
     "pass_rate": 0.7,
     "passed": 14,
     "peak_rss_mb": 2350.0,
+    "planned_tasks_total": 20,
     "qa_catches": 0,
     "success_rate": 0.7,
     "tasks_total": 20,
@@ -437,6 +465,7 @@
     "pass_rate": 0.9,
     "passed": 18,
     "peak_rss_mb": 649.0,
+    "planned_tasks_total": 20,
     "qa_catches": 3,
     "success_rate": 0.9,
     "tasks_total": 20,
@@ -773,6 +802,31 @@
     "duplicate_a": [],
     "duplicate_b": [],
     "missing": [],
+    "planned": [
+     "T-001",
+     "T-002",
+     "T-003",
+     "T-004",
+     "T-005",
+     "T-006",
+     "T-007",
+     "T-008",
+     "T-009",
+     "T-010",
+     "T-011",
+     "T-012",
+     "T-013",
+     "T-014",
+     "T-015",
+     "T-016",
+     "T-017",
+     "T-018",
+     "T-019",
+     "T-020"
+    ],
+    "planned_absent": [],
+    "planned_absent_tasks": [],
+    "planned_total": 20,
     "unmatched": []
    },
    "verdict": "pass",
@@ -803,6 +857,7 @@
     "pass_rate": 0.9,
     "passed": 18,
     "peak_rss_mb": 649.0,
+    "planned_tasks_total": 20,
     "qa_catches": 3,
     "success_rate": 0.9,
     "tasks_total": 20,
@@ -825,6 +880,7 @@
     "pass_rate": 0.8,
     "passed": 16,
     "peak_rss_mb": 529.0,
+    "planned_tasks_total": 20,
     "qa_catches": 3,
     "success_rate": 0.8,
     "tasks_total": 20,
@@ -1161,6 +1217,31 @@
     "duplicate_a": [],
     "duplicate_b": [],
     "missing": [],
+    "planned": [
+     "T-001",
+     "T-002",
+     "T-003",
+     "T-004",
+     "T-005",
+     "T-006",
+     "T-007",
+     "T-008",
+     "T-009",
+     "T-010",
+     "T-011",
+     "T-012",
+     "T-013",
+     "T-014",
+     "T-015",
+     "T-016",
+     "T-017",
+     "T-018",
+     "T-019",
+     "T-020"
+    ],
+    "planned_absent": [],
+    "planned_absent_tasks": [],
+    "planned_total": 20,
     "unmatched": []
    },
    "verdict": "fail",
@@ -1248,6 +1329,7 @@
      "pass_rate": 0.7,
      "passed": 14,
      "peak_rss_mb": 2350.0,
+     "planned_tasks_total": 20,
      "qa_catches": 0,
      "success_rate": 0.7,
      "tasks_total": 20,
@@ -1270,6 +1352,7 @@
      "pass_rate": 0.9,
      "passed": 18,
      "peak_rss_mb": 649.0,
+     "planned_tasks_total": 20,
      "qa_catches": 3,
      "success_rate": 0.9,
      "tasks_total": 20,
@@ -1606,6 +1689,31 @@
      "duplicate_a": [],
      "duplicate_b": [],
      "missing": [],
+     "planned": [
+      "T-001",
+      "T-002",
+      "T-003",
+      "T-004",
+      "T-005",
+      "T-006",
+      "T-007",
+      "T-008",
+      "T-009",
+      "T-010",
+      "T-011",
+      "T-012",
+      "T-013",
+      "T-014",
+      "T-015",
+      "T-016",
+      "T-017",
+      "T-018",
+      "T-019",
+      "T-020"
+     ],
+     "planned_absent": [],
+     "planned_absent_tasks": [],
+     "planned_total": 20,
      "unmatched": []
     },
     "verdict": "pass",
@@ -1639,6 +1747,7 @@
      "pass_rate": 0.9,
      "passed": 18,
      "peak_rss_mb": 649.0,
+     "planned_tasks_total": 20,
      "qa_catches": 3,
      "success_rate": 0.9,
      "tasks_total": 20,
@@ -1661,6 +1770,7 @@
      "pass_rate": 0.8,
      "passed": 16,
      "peak_rss_mb": 529.0,
+     "planned_tasks_total": 20,
      "qa_catches": 3,
      "success_rate": 0.8,
      "tasks_total": 20,
@@ -1997,6 +2107,31 @@
      "duplicate_a": [],
      "duplicate_b": [],
      "missing": [],
+     "planned": [
+      "T-001",
+      "T-002",
+      "T-003",
+      "T-004",
+      "T-005",
+      "T-006",
+      "T-007",
+      "T-008",
+      "T-009",
+      "T-010",
+      "T-011",
+      "T-012",
+      "T-013",
+      "T-014",
+      "T-015",
+      "T-016",
+      "T-017",
+      "T-018",
+      "T-019",
+      "T-020"
+     ],
+     "planned_absent": [],
+     "planned_absent_tasks": [],
+     "planned_total": 20,
      "unmatched": []
     },
     "verdict": "fail",
@@ -2072,32 +2207,32 @@
     "query_ms": {
      "jsonl-scan": {
       "counts_by_table": {
-       "p50_ms": 35.24845791980624,
-       "p95_ms": 35.48070800025016
+       "p50_ms": 37.396457977592945,
+       "p95_ms": 38.37066609412432
       },
       "route_calibration_p95": {
-       "p50_ms": 38.311125012114644,
-       "p95_ms": 38.59699994791299
+       "p50_ms": 40.18291691318154,
+       "p95_ms": 41.016832925379276
       }
      },
      "parquet-duckdb-cold": {
       "counts_by_table": {
-       "p50_ms": 36.80104098748416,
-       "p95_ms": 37.17975004110485
+       "p50_ms": 38.17079192958772,
+       "p95_ms": 48.02654101513326
       },
       "route_calibration_p95": {
-       "p50_ms": 37.844917038455606,
-       "p95_ms": 38.06470800191164
+       "p50_ms": 38.821915979497135,
+       "p95_ms": 40.38174997549504
       }
      },
      "parquet-duckdb-warm": {
       "counts_by_table": {
-       "p50_ms": 1.0226250160485506,
-       "p95_ms": 37.71854203660041
+       "p50_ms": 0.963292084634304,
+       "p95_ms": 44.25129201263189
       },
       "route_calibration_p95": {
-       "p50_ms": 1.669707940891385,
-       "p95_ms": 1.8218749901279807
+       "p50_ms": 1.6259589465335011,
+       "p95_ms": 1.9522079965099692
       }
      }
     },
@@ -7871,32 +8006,32 @@
   "query_ms": {
    "jsonl-scan": {
     "counts_by_table": {
-     "p50_ms": 35.24845791980624,
-     "p95_ms": 35.48070800025016
+     "p50_ms": 37.396457977592945,
+     "p95_ms": 38.37066609412432
     },
     "route_calibration_p95": {
-     "p50_ms": 38.311125012114644,
-     "p95_ms": 38.59699994791299
+     "p50_ms": 40.18291691318154,
+     "p95_ms": 41.016832925379276
     }
    },
    "parquet-duckdb-cold": {
     "counts_by_table": {
-     "p50_ms": 36.80104098748416,
-     "p95_ms": 37.17975004110485
+     "p50_ms": 38.17079192958772,
+     "p95_ms": 48.02654101513326
     },
     "route_calibration_p95": {
-     "p50_ms": 37.844917038455606,
-     "p95_ms": 38.06470800191164
+     "p50_ms": 38.821915979497135,
+     "p95_ms": 40.38174997549504
     }
    },
    "parquet-duckdb-warm": {
     "counts_by_table": {
-     "p50_ms": 1.0226250160485506,
-     "p95_ms": 37.71854203660041
+     "p50_ms": 0.963292084634304,
+     "p95_ms": 44.25129201263189
     },
     "route_calibration_p95": {
-     "p50_ms": 1.669707940891385,
-     "p95_ms": 1.8218749901279807
+     "p50_ms": 1.6259589465335011,
+     "p95_ms": 1.9522079965099692
     }
    }
   },
