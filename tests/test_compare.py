@@ -10,9 +10,19 @@ from conftest import (
     call_compare,
     call_percentile,
     call_summarize,
+    make_run_dict,
+    make_task_dict,
 )
 
 from runlens.schema import load_runs
+
+
+def _records(statuses, duration_ms=1000):
+    return [
+        make_run_dict(task_id=f"T-{i:03d}", status=status, duration_ms=duration_ms,
+                      start_ms=0, end_ms=duration_ms)
+        for i, status in enumerate(statuses, 1)
+    ]
 
 
 @pytest.fixture(scope="module")
@@ -70,6 +80,11 @@ def test_summarize_baseline_counts(baseline_records):
     assert summary["pass_rate"] == pytest.approx(
         summary["passed"] / summary["determinate_tasks"]
     )
+    assert summary["success_rate"] == pytest.approx(
+        summary["passed"] / summary["tasks_total"]
+    )
+    assert summary["coverage"] == 1.0
+    assert summary["blocked"] == 0
 
 
 def test_summarize_pass_rate_null_below_min_samples(optimized_records):
@@ -150,3 +165,98 @@ def test_same_run_compare_has_no_regressions(optimized_records):
     assert receipt["verdict"] == "pass"
     assert [d for d in receipt["task_diffs"] if d["transition"] == "regressed"] == []
     assert receipt["deltas"]["pass_rate_delta"] == pytest.approx(0.0)
+
+
+def test_blocked_tasks_cannot_hide_behind_determinate_pass_rate():
+    # Observed false pass: A 8 pass / 2 fail, B 5 pass / 5 blocked on the
+    # same 10 ids with equal durations. pass_rate rises .8 -> 1.0 only
+    # because the blocked work left the denominator.
+    a = _records(["pass"] * 8 + ["fail"] * 2)
+    b = _records(["pass"] * 5 + ["blocked"] * 5)
+    receipt = call_compare(a, b)
+    sa, sb = receipt["summary_a"], receipt["summary_b"]
+
+    assert sa["pass_rate"] == pytest.approx(0.8)
+    assert sb["pass_rate"] == pytest.approx(1.0)
+    assert sa["success_rate"] == pytest.approx(0.8)
+    assert sb["success_rate"] == pytest.approx(0.5)
+    assert sa["coverage"] == pytest.approx(1.0)
+    assert sb["coverage"] == pytest.approx(0.5)
+
+    assert receipt["verdict"] == "fail"
+    assert "coverage_drop" in receipt["verdict_reasons"]
+    assert "success_rate_drop" in receipt["verdict_reasons"]
+    assert "regressions" in receipt["verdict_reasons"]
+    regressed = [d["task_id"] for d in receipt["task_diffs"]
+                 if d["transition"] == "regressed"]
+    assert regressed == ["T-006", "T-007", "T-008"]
+
+
+def test_coverage_loss_fails_even_when_pass_rate_is_equal():
+    a = _records(["pass"] * 8 + ["fail"] * 2)
+    b = _records(["pass"] * 4 + ["fail"] + ["blocked"] * 5)
+    receipt = call_compare(a, b)
+
+    assert receipt["summary_b"]["pass_rate"] == pytest.approx(0.8)
+    assert receipt["summary_b"]["coverage"] == pytest.approx(0.5)
+    assert receipt["verdict"] == "fail"
+    assert "coverage_drop" in receipt["verdict_reasons"]
+    assert "pass_rate_drop" not in receipt["verdict_reasons"]
+
+
+def test_insufficient_evidence_fails_instead_of_passing():
+    a = _records(["pass"] * 5)
+    b = _records(["pass"] * 3 + ["blocked"] * 7)
+    receipt = call_compare(a, b)
+
+    assert receipt["summary_b"]["determinate_tasks"] == 3
+    assert receipt["summary_b"]["pass_rate"] is None
+    assert receipt["verdict"] == "fail"
+    assert "insufficient_evidence" in receipt["verdict_reasons"]
+
+
+def test_missing_task_ids_fail_the_gate():
+    a = _records(["pass"] * 5)
+    b = _records(["pass"] * 4)
+    receipt = call_compare(a, b, min_samples=3)
+
+    assert receipt["verdict"] == "fail"
+    assert "missing_tasks" in receipt["verdict_reasons"]
+    assert receipt["task_integrity"]["missing"] == ["T-005"]
+
+
+def test_duplicate_task_ids_fail_the_gate():
+    a = _records(["pass"] * 5)
+    b = _records(["pass"] * 5)
+    b.append(make_run_dict(task_id="T-001", status="pass",
+                           duration_ms=1000, start_ms=0, end_ms=1000))
+    receipt = call_compare(a, b)
+
+    assert receipt["summary_b"]["unique_tasks"] == 5
+    assert receipt["verdict"] == "fail"
+    assert receipt["verdict_reasons"] == ["duplicate_tasks"]
+    assert receipt["task_integrity"]["duplicate_b"] == ["T-001"]
+
+
+def test_unmatched_task_ids_fail_the_gate():
+    a = _records(["pass"] * 5)
+    b = _records(["pass"] * 5)
+    tasks = [make_task_dict(task_id=f"T-{i:03d}") for i in range(1, 5)]
+    receipt = call_compare(a, b, tasks=tasks)
+
+    assert receipt["verdict"] == "fail"
+    assert receipt["verdict_reasons"] == ["unmatched_tasks"]
+    assert receipt["task_integrity"]["unmatched"] == ["T-005"]
+
+
+def test_regression_fails_even_when_success_and_coverage_hold():
+    a = _records(["pass"] * 9 + ["fail"])
+    b = _records(["pass"] * 9 + ["fail"])
+    b[-1]["status"] = "pass"
+    b[0]["status"] = "fail"
+    receipt = call_compare(a, b)
+
+    assert receipt["summary_a"]["success_rate"] == receipt["summary_b"]["success_rate"]
+    assert receipt["summary_a"]["coverage"] == receipt["summary_b"]["coverage"]
+    assert receipt["verdict"] == "fail"
+    assert receipt["verdict_reasons"] == ["regressions"]

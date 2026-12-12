@@ -17,6 +17,7 @@ from conftest import (
     call_build_bundle,
     flatten_dicts,
     flatten_text,
+    make_run_dict,
     read_jsonl_raw,
     write_jsonl,
 )
@@ -249,3 +250,29 @@ def test_no_committed_bundle_with_private_paths_if_present():
         pytest.skip("committed bundle not built yet")
     match = PRIVACY_PATTERN.search(committed.read_text(encoding="utf-8"))
     assert match is None
+
+
+def test_cli_compare_blocks_coverage_loss_and_explains(tmp_path, capsys):
+    def records(statuses):
+        return [
+            make_run_dict(task_id=f"T-{i:03d}", status=status)
+            for i, status in enumerate(statuses, 1)
+        ]
+
+    a_path = write_jsonl(tmp_path / "a.jsonl", records(["pass"] * 8 + ["fail"] * 2))
+    b_path = write_jsonl(tmp_path / "b.jsonl", records(["pass"] * 5 + ["blocked"] * 5))
+
+    code = call_cli(["compare", "--a", str(a_path), "--b", str(b_path), "--format", "json"])
+    receipt = parse_stdout_json(capsys)
+    assert code == 1
+    assert receipt["verdict"] == "fail"
+    assert "coverage_drop" in receipt["verdict_reasons"]
+    assert receipt["summary_b"]["success_rate"] == pytest.approx(0.5)
+    assert receipt["summary_b"]["coverage"] == pytest.approx(0.5)
+
+    code = call_cli(["compare", "--a", str(a_path), "--b", str(b_path), "--format", "text"])
+    text = capsys.readouterr().out
+    assert code == 1
+    assert "verdict: fail" in text
+    assert "coverage_drop" in text
+    assert "success_rate=0.5" in text

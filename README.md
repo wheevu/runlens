@@ -36,6 +36,17 @@ runlens bench-storage --rows 5000 --repeats 2
 ruff check src tests && pytest -q
 ```
 
+### Compare gate semantics
+
+`verdict` is a gate, not an average. `pass_rate` is kept as `passed / determinate` (only pass, fail, error, and timeout are determinate), but that denominator shrinks when a candidate blocks work. Two more figures make the loss visible:
+
+- `success_rate` = `passed / tasks_total`, so blocked tasks count against the candidate.
+- `coverage` = `determinate / tasks_total`, the share of tasks with enough evidence to judge.
+
+The gate fails, and prints `verdict_reasons`, when coverage or full-task success drops, when any task regresses from pass, when the two runs do not cover the same task IDs (missing), when a run repeats a task ID (duplicate), when run IDs are absent from the supplied `--tasks` dataset (unmatched), or when either side has fewer than `--min-samples` determinate tasks (insufficient evidence). Latency and pass-rate gates are unchanged.
+
+A run that blocks half its tasks can therefore show a higher `pass_rate` and still fail: the reason is `coverage_drop`, not a hidden denominator win.
+
 To run the web UI locally:
 
 ```bash

@@ -1,6 +1,7 @@
 """Run-to-run comparison: nearest-rank percentiles, summaries, task diffs."""
 
 import math
+from collections import Counter
 from dataclasses import asdict
 
 QA_CATCH_GATES = {"rejected_then_fixed", "rejected"}
@@ -28,13 +29,27 @@ def summarize(records, min_samples=5):
     (not only determinate pass/fail records), so tail latency includes
     slow timeouts/errors. A record is determinate when it reached a
     terminal outcome (pass/fail/error/timeout); blocked records are not.
-    pass_rate = passed / determinate, None when determinate < min_samples.
+
+    Three denominators are exposed so a narrow pass rate cannot hide lost
+    work:
+
+    - pass_rate = passed / determinate (None when determinate < min_samples).
+      This is the latency/quality rate over tasks that actually reached a
+      terminal outcome, retained for compatibility.
+    - success_rate = passed / tasks_total. Full-task success, so blocked or
+      otherwise incomplete tasks count against the run.
+    - coverage = determinate / tasks_total. The share of tasks with enough
+      evidence to judge; coverage loss alone is a gate failure.
     """
     records = list(records)
-    passed = sum(1 for r in records if _get(r, "status") == "pass")
-    failed = sum(1 for r in records if _get(r, "status") == "fail")
-    determinate = sum(
-        1 for r in records if _get(r, "status") in ("pass", "fail", "error", "timeout"))
+    statuses = [_get(r, "status") for r in records]
+    passed = sum(1 for s in statuses if s == "pass")
+    failed = sum(1 for s in statuses if s == "fail")
+    blocked = sum(1 for s in statuses if s == "blocked")
+    errored = sum(1 for s in statuses if s == "error")
+    timed_out = sum(1 for s in statuses if s == "timeout")
+    determinate = sum(1 for s in statuses if s in ("pass", "fail", "error", "timeout"))
+    tasks_total = len(records)
     durations = [_get(r, "duration_ms") for r in records]
     starts = [_get(r, "start_ms") for r in records if _get(r, "start_ms") is not None]
     ends = [_get(r, "end_ms") for r in records if _get(r, "end_ms") is not None]
@@ -45,11 +60,17 @@ def summarize(records, min_samples=5):
 
     rss = [_get(r, "peak_rss_mb") for r in records if _get(r, "peak_rss_mb") is not None]
     return {
-        "tasks_total": len(records),
+        "tasks_total": tasks_total,
+        "unique_tasks": len({_get(r, "task_id") for r in records}),
         "determinate_tasks": determinate,
         "passed": passed,
         "failed": failed,
+        "blocked": blocked,
+        "errored": errored,
+        "timed_out": timed_out,
         "pass_rate": (passed / determinate) if determinate and determinate >= min_samples else None,
+        "success_rate": (passed / tasks_total) if tasks_total else None,
+        "coverage": (determinate / tasks_total) if tasks_total else None,
         "p50_ms": percentile(durations, 0.50),
         "p95_ms": percentile(durations, 0.95),
         "makespan_ms": makespan,
@@ -87,8 +108,22 @@ def _transition(status_a, status_b):
     return "both_fail"
 
 
+def _duplicate_ids(records):
+    counts = Counter(_get(r, "task_id") for r in records)
+    return sorted(str(tid) for tid, n in counts.items() if tid is not None and n > 1)
+
+
 def compare_runs(a, b, max_latency_regression_pct=10.0, min_samples=5, tasks=None):
-    """Compare run A (baseline) to run B (candidate) -> compare receipt dict."""
+    """Compare run A (baseline) to run B (candidate) -> compare receipt dict.
+
+    Verdict is a gate, not a summary: it fails on any count-based regression
+    or evidence gap, not only an aggregate pass-rate drop. The pass rate is
+    computed over determinate tasks (pass/fail/error/timeout), so a run that
+    blocks work can look better on pass_rate; success_rate (passed/total)
+    and coverage (determinate/total) expose that loss, and either a coverage
+    drop, a missing/duplicate/unmatched task set, or too little evidence
+    forces ``verdict = "fail"`` with the cause in ``verdict_reasons``.
+    """
     a_list, b_list = list(a), list(b)
     sa, sb = summarize(a_list, min_samples=min_samples), summarize(b_list, min_samples=min_samples)
     by_a = {_get(r, "task_id"): r for r in a_list}
@@ -121,28 +156,64 @@ def compare_runs(a, b, max_latency_regression_pct=10.0, min_samples=5, tasks=Non
         return abs(d["latency_ratio"] - 1) if d["latency_ratio"] is not None else -1.0
 
     diffs.sort(key=lambda d: (rank.get(d["transition"], 2), -swing(d), d["task_id"]))
+    a_ids = {tid for tid in by_a if tid is not None}
+    b_ids = {tid for tid in by_b if tid is not None}
+    missing_ids = sorted(a_ids ^ b_ids)
+    duplicate_a = _duplicate_ids(a_list)
+    duplicate_b = _duplicate_ids(b_list)
+    unmatched_ids = sorted((a_ids | b_ids) - set(tmap)) if tasks is not None else []
+    regressed = [d for d in diffs if d["transition"] == "regressed"]
+
     cost_a, cost_b = sa["total_cost_usd"], sb["total_cost_usd"]
     deltas = {
         "pass_rate_delta": (sb["pass_rate"] - sa["pass_rate"])
         if sa["pass_rate"] is not None and sb["pass_rate"] is not None else None,
+        "success_rate_delta": (sb["success_rate"] - sa["success_rate"])
+        if sa["success_rate"] is not None and sb["success_rate"] is not None else None,
+        "coverage_delta": (sb["coverage"] - sa["coverage"])
+        if sa["coverage"] is not None and sb["coverage"] is not None else None,
         "p95_speedup_x": _ratio(sa["p95_ms"], sb["p95_ms"]),
         "makespan_speedup_x": _ratio(sa["makespan_ms"], sb["makespan_ms"]),
         "disk_reduction_x": _ratio(sa["total_disk_mb"], sb["total_disk_mb"]),
         "cost_delta_pct": ((cost_b - cost_a) / cost_a * 100) if cost_a else None,
     }
-    verdict = "pass"
-    if sa["pass_rate"] is not None and sb["pass_rate"] is not None and sb["pass_rate"] < sa["pass_rate"]:
-        verdict = "fail"
+    reasons = []
+    if duplicate_a or duplicate_b:
+        reasons.append("duplicate_tasks")
+    if missing_ids:
+        reasons.append("missing_tasks")
+    if unmatched_ids:
+        reasons.append("unmatched_tasks")
+    if sa["pass_rate"] is None or sb["pass_rate"] is None:
+        reasons.append("insufficient_evidence")
+    if regressed:
+        reasons.append("regressions")
+    if (sa["coverage"] is not None and sb["coverage"] is not None
+            and sb["coverage"] < sa["coverage"]):
+        reasons.append("coverage_drop")
+    if (sa["success_rate"] is not None and sb["success_rate"] is not None
+            and sb["success_rate"] < sa["success_rate"]):
+        reasons.append("success_rate_drop")
+    if (sa["pass_rate"] is not None and sb["pass_rate"] is not None
+            and sb["pass_rate"] < sa["pass_rate"]):
+        reasons.append("pass_rate_drop")
     if (sa["p95_ms"] is not None and sb["p95_ms"] is not None
             and sb["p95_ms"] > sa["p95_ms"] * (1 + max_latency_regression_pct / 100)):
-        verdict = "fail"
+        reasons.append("p95_regression")
     return {
         "schema": "runlens.compare/v1",
         "summary_a": sa,
         "summary_b": sb,
         "deltas": deltas,
         "task_diffs": diffs,
-        "verdict": verdict,
+        "task_integrity": {
+            "missing": missing_ids,
+            "duplicate_a": duplicate_a,
+            "duplicate_b": duplicate_b,
+            "unmatched": unmatched_ids,
+        },
+        "verdict_reasons": reasons,
+        "verdict": "fail" if reasons else "pass",
     }
 
 

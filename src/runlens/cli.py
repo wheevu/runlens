@@ -22,22 +22,40 @@ def _emit(text, out=None):
 def _render_compare(receipt, fmt):
     if fmt == "text":
         sa, sb, d = receipt["summary_a"], receipt["summary_b"], receipt["deltas"]
+        reasons = receipt.get("verdict_reasons") or []
+        integrity = receipt.get("task_integrity") or {}
         lines = [
             f"verdict: {receipt['verdict']}",
-            f"A pass_rate={sa['pass_rate']} p95_ms={sa['p95_ms']} makespan_ms={sa['makespan_ms']}",
-            f"B pass_rate={sb['pass_rate']} p95_ms={sb['p95_ms']} makespan_ms={sb['makespan_ms']}",
+            f"reasons: {', '.join(reasons) if reasons else 'none'}",
+            f"A passed={sa['passed']}/{sa['tasks_total']} pass_rate={sa['pass_rate']} "
+            f"success_rate={sa['success_rate']} coverage={sa['coverage']} "
+            f"blocked={sa['blocked']} p95_ms={sa['p95_ms']} makespan_ms={sa['makespan_ms']}",
+            f"B passed={sb['passed']}/{sb['tasks_total']} pass_rate={sb['pass_rate']} "
+            f"success_rate={sb['success_rate']} coverage={sb['coverage']} "
+            f"blocked={sb['blocked']} p95_ms={sb['p95_ms']} makespan_ms={sb['makespan_ms']}",
             f"deltas: {json.dumps(d, sort_keys=True)}",
             f"regressions: {sum(1 for t in receipt['task_diffs'] if t['transition'] == 'regressed')}",
+            f"task_integrity: {json.dumps(integrity, sort_keys=True)}",
         ]
         return "\n".join(lines)
     if fmt == "md":
-        rows = ["| task | domain | A -> B | transition | latency A (ms) | latency B (ms) | ratio |",
-                "|---|---|---|---|---|---|---|"]
+        sa, sb = receipt["summary_a"], receipt["summary_b"]
+        reasons = ", ".join(receipt.get("verdict_reasons") or []) or "none"
+        rows = [
+            f"- A passed {sa['passed']}/{sa['tasks_total']} pass_rate {sa['pass_rate']} "
+            f"success_rate {sa['success_rate']} coverage {sa['coverage']}",
+            f"- B passed {sb['passed']}/{sb['tasks_total']} pass_rate {sb['pass_rate']} "
+            f"success_rate {sb['success_rate']} coverage {sb['coverage']}",
+            "",
+            "| task | domain | A -> B | transition | latency A (ms) | latency B (ms) | ratio |",
+            "|---|---|---|---|---|---|---|",
+        ]
         for t in receipt["task_diffs"]:
             rows.append(f"| {t['task_id']} | {t['domain']} | {t['status_a']} -> {t['status_b']} "
                         f"| {t['transition']} | {t['duration_a_ms']} | {t['duration_b_ms']} "
                         f"| {t['latency_ratio']} |")
-        return f"# runlens compare - verdict: {receipt['verdict']}\n\n" + "\n".join(rows)
+        return (f"# runlens compare - verdict: {receipt['verdict']}\n\n"
+                f"Reasons: {reasons}\n\n" + "\n".join(rows))
     return json.dumps(receipt, sort_keys=True, indent=2)
 
 
