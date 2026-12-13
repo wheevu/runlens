@@ -64,8 +64,12 @@ export default function HygieneView({ bundle, escapeTick }: { bundle: Bundle; es
   if (!flakeList.length) passing.push("Seed flakiness: 0");
   return (
     <section aria-label="Eval hygiene audit">
-      <h1 className="view-title">Eval Hygiene</h1>
-      <p className="view-sub">Dataset audit catching leakage, near-duplicates, and licensing gaps before they invalidate claims.</p>
+      <div className="view-header">
+        <div className="view-header-copy">
+          <h1 className="view-title">Eval Hygiene</h1>
+          <p className="view-sub">Dataset audit catching leakage, near-duplicates, and licensing gaps before they invalidate claims.</p>
+        </div>
+      </div>
       <div className="remediation-bar">
         <button type="button" role="switch" aria-checked={remediated} aria-label="Simulate clean remediation" className={`switch ${remediated ? "on" : ""}`} onClick={() => setRemediated(!remediated)}><span className="switch-knob" /></button>
         <span className="remediation-label">Simulate remediation</span>

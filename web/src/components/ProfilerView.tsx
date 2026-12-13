@@ -58,8 +58,12 @@ export default function ProfilerView({ bundle, escapeTick }: { bundle: Bundle; e
   const yTicks = [0, 0.25, 0.5, 0.75, 1].map((f) => f * yMax);
   return (
     <section aria-label="Storage and scaling profiler">
-      <h1 className="view-title">Storage &amp; Scaling</h1>
-      <p className="view-sub">Measured telemetry storage evidence, then a clearly labeled model for parallel-agent scaling.</p>
+      <div className="view-header">
+        <div className="view-header-copy">
+          <h1 className="view-title">Storage &amp; Scaling</h1>
+          <p className="view-sub">Measured telemetry storage evidence, then a clearly labeled model for parallel-agent scaling.</p>
+        </div>
+      </div>
       <div className="panel">
         <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
           <h2 className="section-title">Telemetry Query &amp; Storage Footprint</h2>
@@ -126,6 +130,7 @@ export default function ProfilerView({ bundle, escapeTick }: { bundle: Bundle; e
               {[1, 4, 8, 12, 16].map((v) => <text key={v} className="axis-label num" x={cx(v)} y={CH.t + ph + 18} textAnchor="middle">{v}</text>)}
               <text className="axis-label" x={CH.l + pw / 2} y={CH.h - 6} textAnchor="middle">Concurrent agents (N)</text>
               <text className="axis-label" transform={`rotate(-90 18 ${CH.t + ph / 2})`} x={18} y={CH.t + ph / 2} textAnchor="middle">Workspace disk (GB)</text>
+              <polygon points={`${pts(naiveAt)} ${Array.from({ length: 16 }, (_, i) => `${cx(16 - i)},${cy(cowAt(16 - i))}`).join(" ")}`} fill="rgba(227, 132, 125, 0.08)" />
               <polyline points={pts(naiveAt)} fill="none" stroke="var(--bad)" strokeWidth={2} />
               <polyline points={pts(cowAt)} fill="none" stroke="var(--good)" strokeWidth={2} />
               <line x1={cx(n)} y1={CH.t} x2={cx(n)} y2={CH.t + ph} stroke="var(--muted)" strokeWidth={1} strokeDasharray="4 4" />

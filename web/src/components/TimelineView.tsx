@@ -2,13 +2,13 @@ import { useEffect, useMemo, useState } from "react";
 import { fmtMs, shortRun, type Run, type Span, type Task } from "../types";
 import { RunToolbar } from "./Masthead";
 export const SPAN_STYLE: Record<string, { fill: string; stroke: string }> = {
-  context_lookup: { fill: "#1c2630", stroke: "#92b3d1" },
-  model_call: { fill: "#231f2e", stroke: "#b6a9d5" },
-  code_edit: { fill: "#212420", stroke: "#cfd4cc" },
-  test_exec: { fill: "#1b261b", stroke: "#b4c8b0" },
-  qa_gate: { fill: "#292217", stroke: "#d4b47b" },
-  retry_recovery: { fill: "#2b1c1b", stroke: "#e09892" },
-  resource_wait: { fill: "#1c1c1a", stroke: "#9a9a94" },
+  context_lookup: { fill: "#172230", stroke: "#85afdc" },
+  model_call: { fill: "#211b2e", stroke: "#b4a2e3" },
+  code_edit: { fill: "#1c2128", stroke: "#cad0dc" },
+  test_exec: { fill: "#15241d", stroke: "#86c5a2" },
+  qa_gate: { fill: "#272015", stroke: "#d9b46a" },
+  retry_recovery: { fill: "#2a1a1a", stroke: "#e3847d" },
+  resource_wait: { fill: "#1a1e26", stroke: "#7c8698" },
 };
 const NOTES: Record<string, string> = {
   "T-004": "QA gate catch and recovery: the patch passed unit tests, but the independent QA gate flagged an unguarded edge-case defect. The retry_recovery span rolls back to the checkpoint, the revised patch applies, tests rerun, and QA approves. This is the failure-then-fix path that only an independent gate catches.",
@@ -94,9 +94,13 @@ export default function TimelineView({ runA, runB, runs, aIdx, bIdx, onA, onB, o
   const workers = Array.from(new Set(runB.records.map((r) => r.worker_id))).sort();
   return (
     <section aria-label="Trace timeline">
-      <h1 className="view-title">Trace Timeline</h1>
-      <p className="view-sub">Aligned spans for a batch or a single task, with Run A and Run B comparable side by side.</p>
-      <RunToolbar runs={runs} aIdx={aIdx} bIdx={bIdx} onA={onA} onB={onB} onSwap={onSwap} />
+      <div className="view-header">
+        <div className="view-header-copy">
+          <h1 className="view-title">Trace Timeline</h1>
+          <p className="view-sub">Aligned spans for a batch or a single task, with Run A and Run B comparable side by side.</p>
+        </div>
+        <RunToolbar runs={runs} aIdx={aIdx} bIdx={bIdx} onA={onA} onB={onB} onSwap={onSwap} />
+      </div>
       <div className="filter-bar">
         <div className="segmented" role="group" aria-label="Timeline mode">
           <button type="button" aria-pressed={mode === "batch"} onClick={() => setMode("batch")}>Batch</button>

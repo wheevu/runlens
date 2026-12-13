@@ -59,9 +59,13 @@ export default function CompareView({ bundle, aIdx, bIdx, cmp, onInspect, escape
   const liveProof = proof ? { command: proof.command, receipt: cmp } : { command: `runlens compare --a fixtures/run_${runKey(runA)}.jsonl --b fixtures/run_${runKey(runB)}.jsonl`, receipt: cmp };
   return (
     <section aria-label="Compare runs">
-      <h1 className="view-title">Compare Runs</h1>
-      <p className="view-sub">Did this change actually make the system better, and where did it break?</p>
-      <RunToolbar runs={bundle.runs} aIdx={aIdx} bIdx={bIdx} onA={onA} onB={onB} onSwap={onSwap} />
+      <div className="view-header">
+        <div className="view-header-copy">
+          <h1 className="view-title">Compare Runs</h1>
+          <p className="view-sub">Did this change actually make the system better, and where did it break?</p>
+        </div>
+        <RunToolbar runs={bundle.runs} aIdx={aIdx} bIdx={bIdx} onA={onA} onB={onB} onSwap={onSwap} />
+      </div>
       <MetricStrip runA={runA} runB={runB} cmp={cmp} />
       <div className={`verdict ${cmp.verdict === "pass" ? "" : "fail"}`} role="status">
         <strong>{cmp.verdict.toUpperCase()}</strong><span className="sep-dot" aria-hidden="true" />{verdictRuns}: {cmp.verdict === "pass"

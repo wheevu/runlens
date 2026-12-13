@@ -79,7 +79,8 @@ export default function App() {
           )}
         </div>
         <footer className="site">
-          runlens - offline recorded traces, measured where labeled, modeled where labeled. Keys 1-4 views, j/k step, Esc closes drawers.
+          <span>runlens: offline recorded traces, measured where labeled, modeled where labeled.</span>
+          <span className="footer-keys"><kbd>1</kbd>-<kbd>4</kbd> views <span className="sep-dot" aria-hidden="true" /><kbd>j</kbd>/<kbd>k</kbd> step <span className="sep-dot" aria-hidden="true" /><kbd>Esc</kbd> close</span>
         </footer>
       </main>
     </>

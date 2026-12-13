@@ -6,8 +6,8 @@ export function RunToolbar({ runs, aIdx, bIdx, onA, onB, onSwap }: { runs: Run[]
   return (
     <div className="run-toolbar" aria-label="Run selection">
       <label>Run A <select aria-label="Run A" value={aIdx} onChange={(e) => onA(Number(e.target.value))}>{opts}</select></label>
-      <button type="button" className="swap-btn" onClick={onSwap} aria-label="Swap runs">
-        <ArrowRight size={14} /><ArrowRight size={14} className="swap-flip" />
+      <button type="button" className="swap-btn" onClick={onSwap} aria-label="Swap runs" title="Swap Run A and Run B">
+        <ArrowRight size={13} /><ArrowRight size={13} className="swap-flip" />
       </button>
       <label>Run B <select aria-label="Run B" value={bIdx} onChange={(e) => onB(Number(e.target.value))}>{opts}</select></label>
     </div>
@@ -17,15 +17,23 @@ export default function Masthead({ view, onView, hygieneCount }: { view: number;
   return (
     <header className="masthead">
       <div className="wrap masthead-inner">
-        <span className="wordmark">runlens<span className="dot">.</span></span>
+        <div className="brand-group">
+          <span className="wordmark">runlens<span className="dot">.</span></span>
+        </div>
         <nav className="tabs" role="tablist" aria-label="Views">
           {TABS.map((label, i) => (
             <button key={label} type="button" role="tab" id={`tab-${i}`} aria-selected={view === i} aria-controls={`panel-${i}`} className="tab" onClick={() => onView(i)}>
-              {label}{i === 3 && hygieneCount > 0 ? <span className="tab-badge" aria-label={`${hygieneCount} hygiene issues`}>{hygieneCount}</span> : null}
+              <span className="tab-key" aria-hidden="true">{i + 1}</span>
+              {label}
+              {i === 3 && hygieneCount > 0 ? <span className="tab-badge" aria-label={`${hygieneCount} hygiene issues`}>{hygieneCount}</span> : null}
             </button>
           ))}
         </nav>
-        <a className="github-link" href="https://github.com/wheevu/runlens" target="_blank" rel="noreferrer">GitHub <ArrowUpRight size={13} /></a>
+        <div className="masthead-links">
+          <a className="nav-link" href="https://wheevu.dev/software">&larr; Portfolio</a>
+          <span className="nav-divider" aria-hidden="true" />
+          <a className="nav-link" href="https://github.com/wheevu/runlens" target="_blank" rel="noreferrer">GitHub <ArrowUpRight size={12} /></a>
+        </div>
       </div>
     </header>
   );
