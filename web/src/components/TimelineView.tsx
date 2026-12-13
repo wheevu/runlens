@@ -125,7 +125,7 @@ export default function TimelineView({ runA, runB, runs, aIdx, bIdx, onA, onB, o
         ))}
         {dimKind ? <button type="button" className="legend-chip" onClick={() => setDimKind(null)}>Clear highlight</button> : null}
       </div>
-      <div className="timeline-layout">
+      <div className="timeline-layout" data-tour="timeline">
         <div className="panel" style={{ overflowX: "auto", padding: 12 }}>
           <svg viewBox={`0 0 ${W} ${mode === "batch" ? H_BATCH : H_SINGLE}`} width="100%" style={{ minWidth: 640, display: "block" }} role="img" aria-label={mode === "batch" ? "Batch worker swimlanes" : `Single task ${focusedTaskId} Run A versus Run B`}>
             {grid.map((t) => <g key={t}><line x1={pos(t)} y1={28} x2={pos(t)} y2={(mode === "batch" ? H_BATCH : H_SINGLE) - 24} stroke="var(--line)" /><text className="axis-label timeline-axis" x={pos(t)} y={16} textAnchor="middle">{Math.round(t / 1000)}s</text></g>)}

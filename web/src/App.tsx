@@ -1,11 +1,17 @@
 import { useEffect, useMemo, useState } from "react";
 import Masthead from "./components/Masthead";
+import FirstPrinciplesBanner from "./components/FirstPrinciplesBanner";
+import LandingTour, { TOUR_STEPS } from "./components/LandingTour";
 import CompareView from "./components/CompareView";
 import TimelineView from "./components/TimelineView";
 import ProfilerView from "./components/ProfilerView";
 import HygieneView from "./components/HygieneView";
 import { resolveComparison } from "./compare";
 import { type Bundle, type CompareReceipt } from "./types";
+
+const TOUR_STORAGE_KEY = "runlens.tour.done.v1";
+const BRIEF_STORAGE_KEY = "runlens.brief.collapsed.v1";
+
 export default function App() {
   const [bundle, setBundle] = useState<Bundle | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -14,6 +20,11 @@ export default function App() {
   const [bIdx, setB] = useState(1);
   const [focusedTask, setFocusedTask] = useState("T-004");
   const [escapeTick, setEscapeTick] = useState(0);
+  const [briefCollapsed, setBriefCollapsed] = useState<boolean>(() => {
+    try { return localStorage.getItem(BRIEF_STORAGE_KEY) === "1"; } catch { return false; }
+  });
+  const [tourStep, setTourStep] = useState<number | null>(null);
+
   useEffect(() => {
     let alive = true;
     fetch(`${import.meta.env.BASE_URL}data/bundle.json`)
@@ -22,15 +33,30 @@ export default function App() {
       .catch((e: unknown) => { if (alive) setError(e instanceof Error ? e.message : String(e)); });
     return () => { alive = false; };
   }, []);
+
+  // Launch the interactive landing tour once for first-time visitors after the bundle renders.
+  useEffect(() => {
+    if (!bundle) return;
+    try {
+      if (localStorage.getItem(TOUR_STORAGE_KEY)) return;
+    } catch {
+      return;
+    }
+    const t = window.setTimeout(() => setTourStep(0), 520);
+    return () => window.clearTimeout(t);
+  }, [bundle]);
+
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
+      if (tourStep !== null) return;
       const el = e.target as HTMLElement;
       if (e.key === "Escape") { setEscapeTick((t) => t + 1); return; }
       if (el.tagName === "INPUT" || el.tagName === "SELECT" || el.tagName === "TEXTAREA") return;
       if (["1", "2", "3", "4"].includes(e.key)) setView(Number(e.key) - 1);
     };
     window.addEventListener("keydown", h); return () => window.removeEventListener("keydown", h);
-  }, []);
+  }, [tourStep]);
+
   const comparison = useMemo((): { cmp: CompareReceipt | null; error: string | null } => {
     if (!bundle || !bundle.runs[aIdx] || !bundle.runs[bIdx]) return { cmp: null, error: null };
     try {
@@ -39,15 +65,46 @@ export default function App() {
       return { cmp: null, error: e instanceof Error ? e.message : String(e) };
     }
   }, [bundle, aIdx, bIdx]);
+
   const cmp = comparison.cmp;
   const hygieneCount = bundle?.hygiene?.counts.issues_total ?? 0;
   const pickA = (n: number) => { setA(n); if (n === bIdx) setB(aIdx); };
   const pickB = (n: number) => { setB(n); if (n === aIdx) setA(bIdx); };
   const swap = () => { const a = aIdx; setA(bIdx); setB(a); };
   const inspect = (id: string) => { setFocusedTask(id); setView(1); };
+
+  const toggleBrief = () => {
+    setBriefCollapsed((prev) => {
+      const next = !prev;
+      try { localStorage.setItem(BRIEF_STORAGE_KEY, next ? "1" : "0"); } catch {}
+      return next;
+    });
+  };
+
+  const goTourStep = (next: number) => {
+    const target = TOUR_STEPS[next];
+    if (!target) {
+      closeTour();
+      return;
+    }
+    if (target.focusTask) setFocusedTask(target.focusTask);
+    setView(target.view);
+    setTourStep(next);
+  };
+
+  const startTour = () => {
+    setView(0);
+    setTourStep(0);
+  };
+
+  const closeTour = () => {
+    setTourStep(null);
+    try { localStorage.setItem(TOUR_STORAGE_KEY, "1"); } catch {}
+  };
+
   return (
     <>
-      {bundle ? <Masthead view={view} onView={setView} hygieneCount={hygieneCount} /> : null}
+      {bundle ? <Masthead view={view} onView={setView} hygieneCount={hygieneCount} onStartTour={startTour} /> : null}
       <main className="wrap">
         <div aria-live="polite">
           {error ? (
@@ -61,10 +118,17 @@ export default function App() {
             <div className="state-box" role="status"><p className="eyebrow">Loading bundle</p><p className="muted">Reading recorded runs, hygiene audit, and storage receipt from data/bundle.json...</p></div>
           ) : (
             <>
+              <FirstPrinciplesBanner
+                view={view}
+                collapsed={briefCollapsed}
+                onToggleCollapse={toggleBrief}
+                onView={setView}
+                onStartTour={startTour}
+              />
               <div id="panel-0" role="tabpanel" aria-labelledby="tab-0" hidden={view !== 0}>
                 {view === 0 && comparison.error ? (
                   <div className="state-box" role="alert">
-                    <h1 className="view-title" style={{ marginTop: 0 }}>Comparison unavailable</h1>
+                    <h2 className="view-title" style={{ marginTop: 0 }}>Comparison unavailable</h2>
                     <p className="muted">{comparison.error}</p>
                   </div>
                 ) : view === 0 && cmp ? (
@@ -83,6 +147,7 @@ export default function App() {
           <span className="footer-keys"><kbd>1</kbd>-<kbd>4</kbd> views <span className="sep-dot" aria-hidden="true" /><kbd>j</kbd>/<kbd>k</kbd> step <span className="sep-dot" aria-hidden="true" /><kbd>Esc</kbd> close</span>
         </footer>
       </main>
+      {bundle && tourStep !== null ? <LandingTour step={tourStep} onStep={goTourStep} onClose={closeTour} /> : null}
     </>
   );
 }

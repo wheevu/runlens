@@ -70,7 +70,7 @@ export default function HygieneView({ bundle, escapeTick }: { bundle: Bundle; es
           <p className="view-sub">Dataset audit catching leakage, near-duplicates, and licensing gaps before they invalidate claims.</p>
         </div>
       </div>
-      <div className="remediation-bar">
+      <div className="remediation-bar" data-tour="hygiene">
         <button type="button" role="switch" aria-checked={remediated} aria-label="Simulate clean remediation" className={`switch ${remediated ? "on" : ""}`} onClick={() => setRemediated(!remediated)}><span className="switch-knob" /></button>
         <span className="remediation-label">Simulate remediation</span>
         <span className="muted" style={{ fontSize: 13 }}>Exclude T-018 (leakage) and T-019 (near-duplicate) + patch T-020 license. {remediated ? <strong style={{ color: "var(--good)" }}>Gate flips to PASS - 18/20 clean eval tasks remain.</strong> : "Raw fixture gate is FAIL until applied."}</span>

@@ -64,7 +64,7 @@ export default function ProfilerView({ bundle, escapeTick }: { bundle: Bundle; e
           <p className="view-sub">Measured telemetry storage evidence, then a clearly labeled model for parallel-agent scaling.</p>
         </div>
       </div>
-      <div className="panel">
+      <div className="panel" data-tour="storage">
         <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
           <h2 className="section-title">Telemetry Query &amp; Storage Footprint</h2>
           <span className="badge good">Measured locally</span>
@@ -95,7 +95,7 @@ export default function ProfilerView({ bundle, escapeTick }: { bundle: Bundle; e
         </div>
         {!st.duckdb_available ? <div className="note" style={{ borderColor: "var(--warn-border)", background: "var(--warn-bg)" }}><strong style={{ color: "var(--warn)" }}>Degraded: DuckDB unavailable at bundle build time</strong>Only the measured JSONL scan is shown. DuckDB/Parquet bars are absent because no timings were invented - rerun <span className="mono">runlens bench-storage</span> on a host with the DuckDB CLI to populate them.</div> : null}
       </div>
-      <div className="panel">
+      <div className="panel" data-tour="storage">
         <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
           <h2 className="section-title">Parallel Agent Workspace Scaling</h2>
           <span className="badge warn">Modeled from measured baselines</span>

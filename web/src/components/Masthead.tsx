@@ -13,7 +13,7 @@ export function RunToolbar({ runs, aIdx, bIdx, onA, onB, onSwap }: { runs: Run[]
     </div>
   );
 }
-export default function Masthead({ view, onView, hygieneCount }: { view: number; onView: (n: number) => void; hygieneCount: number }) {
+export default function Masthead({ view, onView, hygieneCount, onStartTour }: { view: number; onView: (n: number) => void; hygieneCount: number; onStartTour?: () => void }) {
   return (
     <header className="masthead">
       <div className="wrap masthead-inner">
@@ -30,6 +30,7 @@ export default function Masthead({ view, onView, hygieneCount }: { view: number;
           ))}
         </nav>
         <div className="masthead-links">
+          {onStartTour ? <><button type="button" className="nav-link" onClick={onStartTour}>Tour</button><span className="nav-divider" aria-hidden="true" /></> : null}
           <a className="nav-link" href="https://wheevu.dev/software">&larr; Portfolio</a>
           <span className="nav-divider" aria-hidden="true" />
           <a className="nav-link" href="https://github.com/wheevu/runlens" target="_blank" rel="noreferrer">GitHub <ArrowUpRight size={12} /></a>

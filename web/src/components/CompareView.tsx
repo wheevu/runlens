@@ -61,10 +61,12 @@ export default function CompareView({ bundle, aIdx, bIdx, cmp, onInspect, escape
     <section aria-label="Compare runs">
       <div className="view-header">
         <div className="view-header-copy">
-          <h1 className="view-title">Compare Runs</h1>
-          <p className="view-sub">Did this change actually make the system better, and where did it break?</p>
+          <h2 className="view-title">Compare Runs</h2>
+          <p className="view-sub">Task-for-task diff on one fixed manifest.</p>
         </div>
-        <RunToolbar runs={bundle.runs} aIdx={aIdx} bIdx={bIdx} onA={onA} onB={onB} onSwap={onSwap} />
+        <div data-tour="runs">
+          <RunToolbar runs={bundle.runs} aIdx={aIdx} bIdx={bIdx} onA={onA} onB={onB} onSwap={onSwap} />
+        </div>
       </div>
       <MetricStrip runA={runA} runB={runB} cmp={cmp} />
       <div className={`verdict ${cmp.verdict === "pass" ? "" : "fail"}`} role="status">
@@ -87,7 +89,7 @@ export default function CompareView({ bundle, aIdx, bIdx, cmp, onInspect, escape
         </label>
         <span className="search-wrap"><Search size={14} className="search-icon" /><input type="search" aria-label="Search task id or title" placeholder="Search T-004 or title" value={query} onChange={(e) => setQuery(e.target.value)} /></span>
       </div>
-      <div className="table-scroll">
+      <div className="table-scroll" data-tour="table">
         <table aria-label="per-task run comparison">
           <thead><tr><th>Task ID</th><th>Task &amp; Domain</th><th>Run A to Run B</th><th>Latency (A to B)</th><th>Disk (A to B)</th><th>Retries / QA Gate</th><th>Inspect</th></tr></thead>
           <tbody>
