@@ -27,12 +27,16 @@ def _render_compare(receipt, fmt):
         lines = [
             f"verdict: {receipt['verdict']}",
             f"reasons: {', '.join(reasons) if reasons else 'none'}",
-            f"A passed={sa['passed']}/{sa['tasks_total']} pass_rate={sa['pass_rate']} "
-            f"success_rate={sa['success_rate']} coverage={sa['coverage']} "
-            f"blocked={sa['blocked']} p95_ms={sa['p95_ms']} makespan_ms={sa['makespan_ms']}",
-            f"B passed={sb['passed']}/{sb['tasks_total']} pass_rate={sb['pass_rate']} "
-            f"success_rate={sb['success_rate']} coverage={sb['coverage']} "
-            f"blocked={sb['blocked']} p95_ms={sb['p95_ms']} makespan_ms={sb['makespan_ms']}",
+            (
+                f"A passed={sa['passed']}/{sa['tasks_total']} pass_rate={sa['pass_rate']} "
+                f"success_rate={sa['success_rate']} coverage={sa['coverage']} "
+                f"blocked={sa['blocked']} p95_ms={sa['p95_ms']} makespan_ms={sa['makespan_ms']}"
+            ),
+            (
+                f"B passed={sb['passed']}/{sb['tasks_total']} pass_rate={sb['pass_rate']} "
+                f"success_rate={sb['success_rate']} coverage={sb['coverage']} "
+                f"blocked={sb['blocked']} p95_ms={sb['p95_ms']} makespan_ms={sb['makespan_ms']}"
+            ),
             f"deltas: {json.dumps(d, sort_keys=True)}",
             f"regressions: {sum(1 for t in receipt['task_diffs'] if t['transition'] == 'regressed')}",
             f"task_integrity: {json.dumps(integrity, sort_keys=True)}",
@@ -42,10 +46,14 @@ def _render_compare(receipt, fmt):
         sa, sb = receipt["summary_a"], receipt["summary_b"]
         reasons = ", ".join(receipt.get("verdict_reasons") or []) or "none"
         rows = [
-            f"- A passed {sa['passed']}/{sa['tasks_total']} pass_rate {sa['pass_rate']} "
-            f"success_rate {sa['success_rate']} coverage {sa['coverage']}",
-            f"- B passed {sb['passed']}/{sb['tasks_total']} pass_rate {sb['pass_rate']} "
-            f"success_rate {sb['success_rate']} coverage {sb['coverage']}",
+            (
+                f"- A passed {sa['passed']}/{sa['tasks_total']} pass_rate {sa['pass_rate']} "
+                f"success_rate {sa['success_rate']} coverage {sa['coverage']}"
+            ),
+            (
+                f"- B passed {sb['passed']}/{sb['tasks_total']} pass_rate {sb['pass_rate']} "
+                f"success_rate {sb['success_rate']} coverage {sb['coverage']}"
+            ),
             "",
             "| task | domain | A -> B | transition | latency A (ms) | latency B (ms) | ratio |",
             "|---|---|---|---|---|---|---|",
