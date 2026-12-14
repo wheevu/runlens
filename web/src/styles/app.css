@@ -1246,16 +1246,72 @@ footer.site {
 }
 
 @media (max-width: 719px) {
-  .brief { padding: 16px; }
-  .brief-grid { grid-template-columns: 1fr; }
-  .metric-strip, .summary-strip { grid-template-columns: 1fr; }
-  .metric { border-right: none; border-bottom: 1px solid var(--line); }
-  .metric:last-child { border-bottom: none; }
+  body { font-size: 13px; }
+  .shell, .masthead-inner { width: min(100% - 24px, 1220px); }
+  .masthead-inner {
+    padding-block: 7px 0;
+    min-height: 0;
+    gap: 4px 10px;
+  }
+  .brand { order: 1; font-size: 13px; }
+  .masthead-links { order: 2; margin-left: auto; gap: 10px; }
+  .masthead-links a { font-size: 11px; }
+  .tabs {
+    order: 3;
+    flex: 1 0 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    border-top: 1px solid var(--line-soft, var(--line));
+    gap: 2px;
+  }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab { padding: 7px 8px; font-size: 11.5px; white-space: nowrap; }
+  .tab-key { display: none; }
+
+  .brief { padding: 11px 12px; margin-bottom: 14px; }
+  .brief-head { gap: 8px; margin-bottom: 10px; }
+  .brief-title { font-size: 16px; }
+  .brief-lead { font-size: 12px; line-height: 1.45; }
+  .brief-tour-btn { font-size: 11px; padding: 4px 9px; }
+  .brief-link { font-size: 11px; }
+  .brief-grid { grid-template-columns: 1fr 1fr; gap: 6px; }
+  .brief-card { padding: 8px 9px; gap: 3px; }
+  .brief-num { font-size: 9.5px; }
+  .brief-card-title { font-size: 11.5px; }
+  .brief-card-desc { font-size: 10.5px; line-height: 1.38; }
+  .brief-collapsed { padding: 8px 10px; font-size: 11.5px; }
+
+  .view-header { gap: 8px; margin-bottom: 12px; }
+  .view-header h1, .view-header h2 { font-size: 18px; }
+  .view-header-copy p { font-size: 12px; }
+
+  .metric-strip, .summary-strip { grid-template-columns: 1fr 1fr; }
+  .metric { padding: 10px 11px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .metric:nth-child(2n) { border-right: none; }
+  .metric:nth-last-child(-n+2) { border-bottom: none; }
+  .metric-label { font-size: 9.5px; }
+  .metric .kpi-value { font-size: clamp(1.2rem, 5.5vw, 1.5rem); }
+  .metric .secondary { font-size: 10.5px; }
+  .delta-pill { font-size: 10px; padding: 2px 6px; }
+
+  .panel { padding: 11px 12px; }
   .bar-row { grid-template-columns: 1fr; gap: 4px; }
   .sla-tag-wrap { display: none; }
-  .masthead-inner { gap: 10px; }
-  .panel { padding: 16px; }
-  .tab-key { display: none; }
+  .filter-bar { gap: 6px; padding: 8px 10px; }
+  .table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  table { font-size: 11.5px; }
+  th, td { padding: 7px 8px; }
+
+  .tour-card {
+    padding: 13px 14px;
+    max-width: calc(100vw - 24px);
+  }
+  .tour-title { font-size: 14px; }
+  .tour-body { font-size: 12px; line-height: 1.45; }
+  .tour-btn { font-size: 11px; padding: 5px 10px; }
+
+  .footer-keys { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
