@@ -1282,7 +1282,13 @@ footer.site {
   .brief-card-desc { font-size: 10.5px; line-height: 1.38; }
   .brief-collapsed { padding: 8px 10px; font-size: 11.5px; }
 
-  .view-header { gap: 8px; margin-bottom: 12px; }
+  .view-header { gap: 12px; margin-bottom: 16px; }
+  .view-header > * { min-width: 0; max-width: 100%; }
+  .view-header [data-tour="runs"] { width: 100%; }
+  .run-toolbar { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+  .run-toolbar label { min-width: 0; grid-column: 1; }
+  .run-toolbar select { min-width: 0; flex: 1; width: 100%; min-height: 38px; }
+  .run-toolbar .swap-btn { grid-column: 2; grid-row: 1 / 3; align-self: center; min-height: 38px; }
   .view-header h1, .view-header h2 { font-size: 18px; }
   .view-header-copy p { font-size: 12px; }
 
@@ -1298,7 +1304,13 @@ footer.site {
   .panel { padding: 11px 12px; }
   .bar-row { grid-template-columns: 1fr; gap: 4px; }
   .sla-tag-wrap { display: none; }
-  .filter-bar { gap: 6px; padding: 8px 10px; }
+  .filter-bar { gap: 10px; padding: 10px 0; }
+  .filter-bar .segmented { display: flex; flex-wrap: wrap; max-width: 100%; width: 100%; overflow: visible; }
+  .filter-bar .segmented button { flex: 1 0 auto; min-height: 38px; }
+  .filter-bar .spacer { display: none; }
+  .filter-bar .domain-select, .filter-bar .search-wrap { min-width: 0; max-width: 100%; }
+  .filter-bar .search-wrap { flex: 1 1 170px; }
+  .filter-bar .search-wrap input[type="search"] { width: 100%; min-width: 0; min-height: 38px; }
   .table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
   table { font-size: 11.5px; }
   th, td { padding: 7px 8px; }
