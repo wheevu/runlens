@@ -58,7 +58,20 @@ def summarize(records, min_samples=5):
     def total(field):
         return sum(v for v in (_get(r, field) for r in records) if v is not None)
 
+    def extra_metric(record, key):
+        val = _get(record, key)
+        if val is not None:
+            return val
+        for bag_name in ("config", "extra"):
+            bag = _get(record, bag_name)
+            if isinstance(bag, dict) and bag.get(key) is not None:
+                return bag.get(key)
+        return None
+
     rss = [_get(r, "peak_rss_mb") for r in records if _get(r, "peak_rss_mb") is not None]
+    remote_turns = [extra_metric(r, "remote_turns") for r in records]
+    pre_edit_turns = [extra_metric(r, "pre_edit_turns") for r in records]
+    tool_calls = [extra_metric(r, "tool_calls") for r in records]
     return {
         "tasks_total": tasks_total,
         "unique_tasks": len({_get(r, "task_id") for r in records}),
@@ -74,6 +87,9 @@ def summarize(records, min_samples=5):
         "planned_tasks_total": None,
         "p50_ms": percentile(durations, 0.50),
         "p95_ms": percentile(durations, 0.95),
+        "p50_remote_turns": percentile(remote_turns, 0.50),
+        "p50_pre_edit_turns": percentile(pre_edit_turns, 0.50),
+        "p50_tool_calls": percentile(tool_calls, 0.50),
         "makespan_ms": makespan,
         "total_disk_mb": total("workspace_disk_mb"),
         "peak_rss_mb": max(rss) if rss else None,
@@ -192,6 +208,8 @@ def compare_runs(a, b, max_latency_regression_pct=10.0, min_samples=5, tasks=Non
     regressed = [d for d in diffs if d["transition"] == "regressed"]
 
     cost_a, cost_b = sa["total_cost_usd"], sb["total_cost_usd"]
+    rt_a, rt_b = sa["p50_remote_turns"], sb["p50_remote_turns"]
+    pe_a, pe_b = sa["p50_pre_edit_turns"], sb["p50_pre_edit_turns"]
     deltas = {
         "pass_rate_delta": (sb["pass_rate"] - sa["pass_rate"])
         if sa["pass_rate"] is not None and sb["pass_rate"] is not None else None,
@@ -200,6 +218,8 @@ def compare_runs(a, b, max_latency_regression_pct=10.0, min_samples=5, tasks=Non
         "coverage_delta": (sb["coverage"] - sa["coverage"])
         if sa["coverage"] is not None and sb["coverage"] is not None else None,
         "p95_speedup_x": _ratio(sa["p95_ms"], sb["p95_ms"]),
+        "p50_remote_turns_delta": (rt_b - rt_a) if rt_a is not None and rt_b is not None else None,
+        "p50_pre_edit_turns_delta": (pe_b - pe_a) if pe_a is not None and pe_b is not None else None,
         "makespan_speedup_x": _ratio(sa["makespan_ms"], sb["makespan_ms"]),
         "disk_reduction_x": _ratio(sa["total_disk_mb"], sb["total_disk_mb"]),
         "cost_delta_pct": ((cost_b - cost_a) / cost_a * 100) if cost_a else None,

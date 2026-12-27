@@ -8,6 +8,7 @@ from pathlib import Path
 from .bundle import build_bundle
 from .compare import compare_runs
 from .hygiene import audit_hygiene
+from .ingest_local import ingest_local
 from .schema import SchemaError, load_raw_jsonl, load_runs, load_tasks
 from .storage import bench_storage
 
@@ -134,6 +135,66 @@ def _cmd_build_bundle(args):
     return 0
 
 
+def _render_ttco_md(report):
+    lines = [
+        f"# runlens TTCO Baseline ({report['window_days']}d)",
+        "",
+        f"Generated: `{report['generated_at']}` | Total records: `{report['totals']['records']}` | 24h rework flagged: `{report['totals']['rework_24h_flagged']}`",
+        "",
+        "## By Cohort (Real vs Eval vs Smoke)",
+        "",
+        "| cohort | sessions | clean_correct | fail/err | blocked | rework_24h | p50_dur_s | p50_turns | p50_pre_edit (n) | kv_cache_hit |",
+        "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
+    ]
+    for name, b in report["by_cohort"].items():
+        dur_s = f"{b['p50_duration_ms']/1000:.1f}" if b["p50_duration_ms"] is not None else "-"
+        cc = f"{b['clean_correct_rate']*100:.1f}%" if b["clean_correct_rate"] is not None else "-"
+        kv = f"{b['kv_cache_hit_rate']*100:.1f}%" if b["kv_cache_hit_rate"] is not None else "-"
+        pe = f"{b['p50_pre_edit_turns']} ({b['pre_edit_sample_n']})" if b["p50_pre_edit_turns"] is not None else "-"
+        pt = str(b["p50_remote_turns"]) if b["p50_remote_turns"] is not None else "-"
+        lines.append(
+            f"| {name} | {b['sessions']} | {cc} | {b['failed_or_errored']} | {b['blocked_or_abandoned']} "
+            f"| {b['rework_24h']} | {dur_s} | {pt} | {pe} | {kv} |"
+        )
+    lines.extend([
+        "",
+        "## Real Work by Model (Top 12)",
+        "",
+        "| model | sessions | clean_correct | p50_dur_s | p50_turns | p50_pre_edit | kv_cache_hit | fresh_in_M |",
+        "|---|---:|---:|---:|---:|---:|---:|---:|",
+    ])
+    for model, b in report["real_by_model"].items():
+        dur_s = f"{b['p50_duration_ms']/1000:.1f}" if b["p50_duration_ms"] is not None else "-"
+        cc = f"{b['clean_correct_rate']*100:.1f}%" if b["clean_correct_rate"] is not None else "-"
+        kv = f"{b['kv_cache_hit_rate']*100:.1f}%" if b["kv_cache_hit_rate"] is not None else "-"
+        pe = str(b["p50_pre_edit_turns"]) if b["p50_pre_edit_turns"] is not None else "-"
+        pt = str(b["p50_remote_turns"]) if b["p50_remote_turns"] is not None else "-"
+        fin = f"{b['tokens_in_fresh']/1_000_000:.2f}" if b["tokens_in_fresh"] else "0.00"
+        lines.append(f"| `{model}` | {b['sessions']} | {cc} | {dur_s} | {pt} | {pe} | {kv} | {fin} |")
+    return "\n".join(lines)
+
+
+def _cmd_ingest_local(args):
+    oc_db = Path(args.opencode_db) if args.opencode_db else None
+    t3_db = Path(args.t3_db) if args.t3_db else None
+    run_records, report, _raw = ingest_local(
+        opencode_db=oc_db,
+        t3_db=t3_db,
+        days=args.days,
+        include_subagents=args.include_subagents,
+    )
+    if args.out_runs:
+        out_p = Path(args.out_runs)
+        out_p.parent.mkdir(parents=True, exist_ok=True)
+        out_p.write_text(
+            "\n".join(json.dumps(r.to_dict(), sort_keys=True) for r in run_records) + ("\n" if run_records else ""),
+            encoding="utf-8",
+        )
+    text = _render_ttco_md(report) if args.format == "md" else json.dumps(report, sort_keys=True, indent=2)
+    _emit(text, args.out)
+    return 0
+
+
 def build_parser():
     p = argparse.ArgumentParser(prog="runlens", description="Agent run & eval workbench")
     sub = p.add_subparsers(dest="command", required=True)
@@ -175,6 +236,16 @@ def build_parser():
     pbb.add_argument("--bench-rows", type=int, default=25000)
     pbb.add_argument("--repeats", type=int, default=5)
     pbb.set_defaults(func=_cmd_build_bundle)
+
+    pil = sub.add_parser("ingest-local", help="read-only TTCO ingestion from local OpenCode and T3 DBs")
+    pil.add_argument("--opencode-db", default=None)
+    pil.add_argument("--t3-db", default=None)
+    pil.add_argument("--days", type=int, default=14)
+    pil.add_argument("--include-subagents", action="store_true")
+    pil.add_argument("--out-runs", default=None, help="write runlens.run_record/v1 JSONL")
+    pil.add_argument("--out", default=None, help="write TTCO report")
+    pil.add_argument("--format", choices=["json", "md"], default="json")
+    pil.set_defaults(func=_cmd_ingest_local)
     return p
 
 
